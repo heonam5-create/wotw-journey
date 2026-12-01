@@ -4,62 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우주전쟁: 여정 — 한글판</title>
-<meta name="theme-color" content="#120c0c">
+<meta name="theme-color" content="#140a08">
+<link rel="icon" href="assets/cards/back_journey.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IM+Fell+English:ital@0;1&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IM+Fell+English:ital@0;1&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script src="vendor/peerjs.min.js"></script>
 </head>
 <body>
-<div id="bg"><div class="glow g1"></div><div class="glow g2"></div><div class="smoke"></div></div>
+<div id="bg"></div>
 
-<!-- ═══════ 로비 ═══════ -->
+<!-- ═══════ 타이틀 ═══════ -->
 <section id="lobby" class="screen active">
-  <div class="title-block">
-    <div class="pretitle">H. G. 웰스 원작</div>
-    <h1>우주전쟁<span>: 여정</span></h1>
-    <div class="en">War of the Worlds · The Journey</div>
+  <div id="titleArt"></div>
+  <div class="title-top">
+    <div class="poster">
+      <span class="orn l" data-ic="star"></span><span class="orn r" data-ic="star"></span>
+      <div class="pretitle">H. G. 웰스 원작 · 1898</div>
+      <h1>우주전쟁<span>여 정</span></h1>
+      <div class="en">The War of the Worlds · The Journey</div>
+    </div>
     <p class="tag">“그것은 문명이 무너지기 시작한 순간이었다.”</p>
   </div>
 
-  <div class="lobby-panel frame">
+  <div class="tapmusic" id="tapMusic"><span data-ic="horn"></span> 화면을 누르면 음악이 시작됩니다</div>
+
+  <div class="lobby-panel">
     <label class="field">당신의 이름 <input id="nameInput" maxlength="10" placeholder="여행자"></label>
 
     <div id="mainMenu" class="menu">
-      <button class="btn big primary" id="btnLocal">⚔ AI 동료와 시작</button>
-      <button class="btn big" id="btnHost">🌐 온라인 방 만들기</button>
-      <button class="btn big" id="btnJoin">🔑 방 참가하기</button>
-      <button class="btn big ghost" id="btnRules">📜 게임 방법</button>
+      <button class="btn big primary" id="btnLocal"><span data-ic="swords"></span><span class="lbl">AI 동료와 시작<span class="sub">혼자 또는 AI 1~3명과 함께</span></span></button>
+      <button class="btn big" id="btnHost"><span data-ic="wire"></span><span class="lbl">친구와 온라인 방 만들기<span class="sub">링크를 보내면 최대 4명</span></span></button>
+      <button class="btn big" id="btnJoin"><span data-ic="key"></span><span class="lbl">친구 방에 들어가기<span class="sub">5자리 방 코드</span></span></button>
+      <button class="btn big" id="btnRules"><span data-ic="scroll"></span><span class="lbl">게임 방법 보기<span class="sub">3분이면 충분해요</span></span></button>
     </div>
 
     <div id="localSetup" class="sub hidden">
-      <h3>여행자 구성</h3>
+      <h3><span data-ic="people"></span> 함께 갈 사람</h3>
       <div id="localSeats" class="seat-config"></div>
-      <div class="row"><button class="btn small" id="addSeat">＋ 자리 추가</button><button class="btn small" id="removeSeat">－ 자리 빼기</button></div>
+      <div class="row"><button class="btn small" id="addSeat">＋ 한 명 추가</button><button class="btn small" id="removeSeat">－ 한 명 빼기</button></div>
       <div class="settings-box"></div>
-      <div class="row"><button class="btn ghost" data-back>← 뒤로</button><button class="btn primary big" id="startLocal">여정 시작</button></div>
+      <div class="row"><button class="btn ghost" data-back>← 뒤로</button><button class="btn primary big" id="startLocal"><span data-ic="swords"></span> 여정 시작</button></div>
     </div>
 
     <div id="hostSetup" class="sub hidden">
-      <h3>온라인 방 <span id="roomCode" class="code">-----</span></h3>
-      <div class="share">
-        <input id="shareLink" readonly>
-        <button class="btn small" id="copyLink">링크 복사</button>
-      </div>
+      <h3><span data-ic="wire"></span> 온라인 방 <span id="roomCode" class="code">-----</span></h3>
+      <div class="share"><input id="shareLink" readonly><button class="btn small" id="copyLink"><span data-ic="copy"></span> 복사</button></div>
       <p class="hint" id="hostStatus">방을 여는 중…</p>
       <div id="hostSeats" class="seat-config"></div>
-      <p class="hint">빈 자리는 <b>AI</b>가 함께합니다. 자리를 눌러 AI ↔ 대기 전환.</p>
+      <p class="hint">빈자리는 <b>AI</b>가 함께합니다. 자리를 누르면 AI ↔ 빈자리 전환.</p>
       <div class="settings-box"></div>
-      <div class="row"><button class="btn ghost" data-back>← 나가기</button><button class="btn primary big" id="startHost">여정 시작</button></div>
+      <div class="row"><button class="btn ghost" data-back>← 나가기</button><button class="btn primary big" id="startHost"><span data-ic="swords"></span> 여정 시작</button></div>
     </div>
 
     <div id="joinSetup" class="sub hidden">
-      <h3>방 참가</h3>
+      <h3><span data-ic="key"></span> 친구 방에 들어가기</h3>
       <label class="field">방 코드 <input id="joinCode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase"></label>
       <p class="hint" id="joinStatus"></p>
       <div id="joinSeats" class="seat-config"></div>
-      <div class="row"><button class="btn ghost" data-back>← 뒤로</button><button class="btn primary big" id="doJoin">참가</button></div>
+      <div class="row"><button class="btn ghost" data-back>← 뒤로</button><button class="btn primary big" id="doJoin">들어가기</button></div>
     </div>
   </div>
   <div class="credit">© 2026 DTerm Limited · Phil Gooch &amp; Dom Wright · 원작 H. G. Wells (1898)</div>
@@ -68,14 +72,14 @@
 <!-- ═══════ 게임 ═══════ -->
 <section id="game" class="screen">
   <header class="topbar">
-    <div class="tb-left"><b>우주전쟁: 여정</b> <span id="turnInfo"></span></div>
+    <div class="tb-left"><b>우주전쟁: 여정</b><span id="turnInfo"></span></div>
     <div class="tb-right">
-      <button class="icon" id="tbMissions" title="내 미션">🎯<span>미션</span></button>
-      <button class="icon" id="tbChron" title="연대기">📖<span>연대기</span></button>
-      <button class="icon" id="tbLog" title="기록">📋<span>기록</span></button>
-      <button class="icon" id="tbRules" title="게임 방법">❔<span>규칙</span></button>
-      <button class="icon" id="tbSound" title="소리">🔊</button>
-      <button class="icon" id="tbMenu" title="메뉴">☰</button>
+      <button class="icon" id="tbMissions" title="비밀 목표"><span data-ic="target"></span><span>목표</span></button>
+      <button class="icon" id="tbChron" title="이야기 업적"><span data-ic="book"></span><span>업적</span></button>
+      <button class="icon" id="tbLog" title="기록"><span data-ic="scroll"></span><span>기록</span></button>
+      <button class="icon" id="tbRules" title="게임 방법"><span data-ic="quest"></span><span>방법</span></button>
+      <button class="icon" id="tbSound" title="소리"><span data-ic="horn"></span><span>소리</span></button>
+      <button class="icon" id="tbMenu" title="메뉴"><span data-ic="menu"></span><span>메뉴</span></button>
     </div>
   </header>
 
@@ -84,34 +88,35 @@
 
     <main class="table">
       <div class="piles">
-        <div class="pile" id="pileJourney"><div class="pile-label">여정 덱</div><div class="stack"></div><div class="cnt"></div></div>
-        <div class="pile" id="pileStock"><div class="pile-label">비축 더미</div><div class="stack"></div><div class="cnt"></div></div>
-        <div class="pile" id="pileWayside"><div class="pile-label">길가 (버림)</div><div class="stack"></div><div class="cnt"></div></div>
-        <div class="pile" id="pileWreck"><div class="pile-label">잔해 (방패)</div><div class="stack"></div><div class="cnt"></div></div>
-        <div class="pile" id="pileComp"><div class="pile-label">동행</div><div class="stack"></div><div class="cnt"></div></div>
+        <div class="pile" id="pileJourney"><div class="thumb"></div><div class="pinfo"><div class="pile-label">남은 길</div><div class="cnt"></div></div></div>
+        <div class="pile" id="pileStock"><div class="thumb"></div><div class="pinfo"><div class="pile-label">보급품</div><div class="cnt"></div></div></div>
+        <div class="pile" id="pileWayside"><div class="thumb"></div><div class="pinfo"><div class="pile-label">버린 카드</div><div class="cnt"></div></div></div>
+        <div class="pile" id="pileWreck"><div class="thumb"></div><div class="pinfo"><div class="pile-label">방패</div><div class="cnt"></div></div></div>
+        <div class="pile" id="pileComp"><div class="thumb"></div><div class="pinfo"><div class="pile-label">동료</div><div class="cnt"></div></div></div>
       </div>
 
       <div class="road" id="road">
-        <div class="slot" id="slotLocation"><div class="slot-label">현재 장소</div><div class="slot-body"></div></div>
+        <div class="slot" id="slotLocation"><div class="slot-label"><span data-ic="heart"></span>지금 있는 곳</div><div class="slot-body"></div></div>
         <div class="vs" id="vsMark">VS</div>
-        <div class="slot" id="slotEnemy"><div class="slot-label">조우</div><div class="slot-body"></div></div>
+        <div class="slot" id="slotEnemy"><div class="slot-label"><span data-ic="tripod"></span>눈앞의 화성인</div><div class="slot-body"></div></div>
       </div>
 
-      <div class="prompt frame" id="prompt">
+      <div class="prompt" id="prompt">
         <div class="prompt-text" id="promptText"></div>
         <div class="prompt-sub" id="promptSub"></div>
         <div class="prompt-actions" id="promptActions"></div>
+        <div class="free-actions" id="freeActions"></div>
       </div>
     </main>
 
-    <aside class="logpanel" id="logPanel"><h4>여정 기록</h4><div id="logList"></div></aside>
+    <aside class="logpanel" id="logPanel"><h4><span data-ic="scroll"></span>여정 기록</h4><div id="logList"></div></aside>
   </div>
 
   <div class="handbar">
     <div class="hand-head">
-      <span id="handTitle">내 가방</span>
+      <span id="handTitle">내 카드</span>
       <span id="handInfo"></span>
-      <div class="emotes" id="emotes"></div>
+      <button class="btn small talkbtn" id="talkBtn"><span data-ic="chat"></span> 말하기</button>
     </div>
     <div class="hand" id="hand"></div>
   </div>
@@ -121,8 +126,8 @@
   <div id="vignette"></div>
 </section>
 
-<!-- 모달 -->
-<div id="modal" class="modal hidden"><div class="modal-box frame"><button class="modal-x" id="modalX">✕</button><div id="modalBody"></div></div></div>
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="modal-x" id="modalX">✕</button><div id="modalBody"></div></div></div>
+<div id="talkPop" class="talkpop hidden"></div>
 <div id="toasts"></div>
 
 <script type="module" src="js/main.js"></script>

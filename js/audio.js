@@ -8,12 +8,23 @@ const SFX = ['flip', 'draw', 'deal', 'place', 'shuffle', 'reveal', 'turn', 'vict
 const BGM = { menu: 'assets/bgm/menu.mp3', road1: 'assets/bgm/road1.mp3', road2: 'assets/bgm/road2.mp3', battle: 'assets/bgm/battle.mp3' };
 
 let ctx = null, master = null, sfxGain = null;
+let aA = null, aB = null, amb = null, cur = null, wantTrack = null, curName = null, roadFlip = 0;
 const buffers = {};
 const prefs = JSON.parse(localStorage.getItem('wotw-audio') || '{"sfx":0.8,"bgm":0.45,"mute":false}');
 const save = () => localStorage.setItem('wotw-audio', JSON.stringify(prefs));
 let lastPlay = {};
 
+let primed = false;
+// 모바일은 "사용자가 누른 순간"에만 소리를 허락합니다 → 첫 터치 때 모든 오디오 요소를 깨워둡니다.
+function prime() {
+  if (primed) return; primed = true;
+  if (!aA) { aA = mk(); aB = mk(); }
+  if (!amb) { amb = new Audio('assets/bgm/hive.mp3'); amb.loop = true; amb.volume = 0; }
+  for (const a of [aA, aB, amb]) { try { a.muted = true; const pr = a.play(); if (pr) pr.then(() => { if (a !== cur && a !== amb) a.pause(); a.muted = false; if (a === amb && amb.volume === 0) amb.pause(); }).catch(() => { a.muted = false; }); } catch (e) { a.muted = false; } }
+}
+export const isUnlocked = () => primed;
 export function unlock() {
+  prime();
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -49,8 +60,7 @@ export function sfx(name, { vol = 1, rate = 1, jitter = 0.06, delay = 0 } = {}) 
   src.start(ctx.currentTime + delay / 1000);
 }
 
-let aA = null, aB = null, cur = null, wantTrack = null, curName = null, roadFlip = 0;
-function mk() { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0; return a; }
+function mk() { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0; a.setAttribute('playsinline', ''); return a; }
 export function playBgm(name) {
   if (name === 'road') name = (roadFlip++ % 2) ? 'road2' : 'road1';
   wantTrack = name;
@@ -58,8 +68,9 @@ export function playBgm(name) {
   if (!aA) { aA = mk(); aB = mk(); }
   const next = cur === aA ? aB : aA;
   const prev = cur;
-  next.src = BGM[name]; next.currentTime = 0;
-  next.play().catch(() => {});
+  next.src = BGM[name];
+  next.muted = false;
+  const pr = next.play(); if (pr) pr.catch(() => { curName = null; });
   cur = next; curName = name;
   fade(next, prefs.mute ? 0 : prefs.bgm, 1200);
   if (prev) fade(prev, 0, 1200, () => prev.pause());
@@ -74,7 +85,6 @@ function fade(a, to, ms, done) {
   step();
 }
 // 전투 중 외계 벌집 앰비언스 (배경음 위에 낮게 깔림)
-let amb = null;
 export function ambience(on) {
   if (!amb) { amb = new Audio('assets/bgm/hive.mp3'); amb.loop = true; amb.volume = 0; }
   const target = on && !prefs.mute ? prefs.bgm * 0.55 : 0;

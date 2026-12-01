@@ -45,8 +45,8 @@ export function createGame(seatDefs, settings = {}) {
     }
   }
   st.lead = 0;
-  log(st, `여정이 시작됩니다. 여행자 ${n}명, 가방 한도 ${limit(st)}장.`);
-  if (st.settings.pledge) log(st, '⚑ 서약: 부목사를 만나면 끝까지 데려가야 합니다.');
+  log(st, `여정이 시작됩니다! 여행자 ${n}명, 1인당 최대 ${limit(st)}장.`);
+  if (st.settings.pledge) log(st, '서약: 부목사를 만나면 끝까지 데려가야 합니다.');
   ev(st, 'start');
   st.pending = { type: 'flip', seat: st.lead };
   return st;
@@ -74,7 +74,7 @@ function beat(st, id) {
   if (!st.settings.chronicle || st.chronicle[id]) return;
   st.chronicle[id] = true;
   const b = CHRONICLE.find(c => c.id === id);
-  log(st, `📜 연대기 달성: 「${b.name}」 (+2)`);
+  log(st, `이야기 업적: 「${b.name}」 (+2)`);
   ev(st, 'chronicle', { beat: id });
 }
 export function martianStats(st, id) {
@@ -131,7 +131,7 @@ export function apply(st, seat, a) {
   if (isFreeAction(a)) return free(st, seat, a);
   const p = st.pending;
   if (!p) return err('대기 중인 결정이 없습니다.');
-  if (p.seat !== seat) return err('지금은 당신의 차례가 아닙니다.');
+  if (p.seat !== seat) return err('지금은 당신 차례가 아닙니다.');
   const h = HANDLERS[p.type];
   if (!h) return err('알 수 없는 단계');
   const r = h(st, seat, a, p);
@@ -142,21 +142,21 @@ const err = (msg) => ({ ok: false, msg });
 
 const HANDLERS = {
   flip(st, seat, a) {
-    if (a.type !== 'flip') return err('카드를 뒤집으세요.');
+    if (a.type !== 'flip') return err('길 카드를 뒤집으세요.');
     const id = st.journey.shift();
     if (suitOf(id) === 'H') {
       if (st.location) st.visited.push(st.location);
       st.location = id;
       const r = rankOf(id);
       const acts = r >= 11 ? 10 : r;
-      log(st, `♥ ${nm(st, seat)}이(가) ${cname(id)}에 도착했습니다. 휴식 행동 ${acts}회.`);
+      log(st, `♥ ${nm(st, seat)}이(가) ${cname(id)}에 도착. 쉼터 행동 ${acts}회.`);
       ev(st, 'flip', { card: id, kind: 'location' });
       if (id === 'H9' && st.companion === 'H12') beat(st, 'leatherhead');
       st.pending = { type: 'refuge', seat: st.lead, left: acts, total: acts, passes: 0 };
     } else {
       const { hp, atk } = martianStats(st, id);
       st.encounter = { card: id, hp, rem: hp, atk, round: 1, front: st.lead, threshold: rankOf(id), hideAvailable: true, noCounter: false, shelter: 0, hides: 0 };
-      log(st, `♠ ${cname(id)} 출현! 체력 ${hp} / 공격 ${atk}`);
+      log(st, `♠ ${cname(id)} 등장! 체력 ${hp} / 공격 ${atk}`);
       ev(st, 'flip', { card: id, kind: 'martian', hp, atk });
       st.pending = { type: 'battle', seat: st.lead };
     }
@@ -165,16 +165,16 @@ const HANDLERS = {
   refuge(st, seat, a, p) {
     const s = st.seats[seat];
     if (a.type === 'forage') {
-      if (s.hand.length >= limit(st)) return err('가방이 가득 찼습니다.');
-      if (!st.stockpile.length) return err('비축 더미가 비었습니다.');
+      if (s.hand.length >= limit(st)) return err('손이 가득 찼습니다.');
+      if (!st.stockpile.length) return err('보급품이 바닥났습니다.');
       const c = st.stockpile.shift(); s.hand.push(c);
-      log(st, `🎒 ${s.name}: 보급 (1장 획득)`);
+      log(st, `${s.name}: 보급품 1장 받음`);
       ev(st, 'forage', { seat, card: c });
     } else if (a.type === 'recover') {
       const k = st.wayside.indexOf(a.card);
-      if (k < 0) return err('길가에 그 카드가 없습니다.');
+      if (k < 0) return err('버린 카드에 그 카드가 없습니다.');
       st.wayside.splice(k, 1); st.stockpile.push(a.card);
-      log(st, `♻ ${s.name}: ${cname(a.card)}을(를) 비축 더미 아래로 회수`);
+      log(st, `${s.name}: ${cname(a.card)}을(를) 되살림 (보급품 맨 아래로)`);
       ev(st, 'recover', { seat, card: a.card });
     } else if (a.type === 'pass') {
       p.passes++;
@@ -182,9 +182,9 @@ const HANDLERS = {
       if (p.passes >= aliveCount(st)) return endRefuge(st);
       p.seat = nextAlive(st, seat); return;
     } else if (a.type === 'endRefuge') {
-      log(st, `${s.name}: 휴식을 마칩니다.`);
+      log(st, `${s.name}: 쉼터를 떠납니다.`);
       return endRefuge(st);
-    } else return err('휴식 행동을 고르세요.');
+    } else return err('쉼터 행동을 고르세요.');
     p.left--; p.passes = 0;
     if (p.left <= 0) return endRefuge(st);
     p.seat = nextAlive(st, seat);
@@ -196,7 +196,7 @@ const HANDLERS = {
       e.hideAvailable = false;
       ev(st, 'fight', { seat });
       st.pending = { type: 'strike', seat: e.front };
-      if (!st.seats[e.front].hand.some(canStrikeWith)) { log(st, `${nm(st, e.front)}: 타격할 카드가 없습니다.`); }
+      if (!st.seats[e.front].hand.some(canStrikeWith)) { log(st, `${nm(st, e.front)}: 공격할 카드가 없습니다.`); }
       return;
     }
     if (a.type === 'hide') {
@@ -208,12 +208,12 @@ const HANDLERS = {
         e.threshold = rankOf(c);
         e.noCounter = true;
         if (rankOf(c) === 1) e.hideAvailable = false;
-        log(st, `👁 숨기 성공! 공개 ${cname(c)} → ${nm(st, st.lead)}의 가방으로. 이번 라운드 반격 없음.`);
+        log(st, `숨기 성공! 공개 ${cname(c)} → ${nm(st, st.lead)}의 손으로. 이번엔 화성인이 공격하지 못합니다.`);
         ev(st, 'hideOk', { seat: st.lead, card: c, threshold: e.threshold });
       } else {
         toWayside(st, c);
         e.hideAvailable = false; e.noCounter = false;
-        log(st, `💥 들켰다! 공개 ${cname(c)} (기준 ${e.threshold} 미만 실패) → 매복 공격!`);
+        log(st, `들켰다! 뒤집은 카드 ${cname(c)} (${e.threshold}보다 작아야 했음) → 기습 공격!`);
         ev(st, 'hideFail', { card: c });
         startCover(st, [e.front], e.atk, 'ambush');
       }
@@ -221,7 +221,7 @@ const HANDLERS = {
     }
     if (a.type === 'flee') {
       if (!canFlee(st)) return err('지금은 도망칠 수 없습니다.');
-      log(st, `🏃 ${nm(st, seat)}의 명령: 도망친다! 각자 1장씩 버립니다.`);
+      log(st, `${nm(st, seat)}의 결정: 도망친다! 모두 1장씩 버립니다.`);
       ev(st, 'fleeStart');
       const q = alive(st).map(s => s.i);
       const order = rotate(q, st.lead).filter(i => st.seats[i].hand.length || spendableCompanion(st));
@@ -230,33 +230,33 @@ const HANDLERS = {
     }
     if (a.type === 'sacrifice') {
       if (!canSacrifice(st)) return err('지금은 부목사를 내줄 수 없습니다.');
-      log(st, `✝ 화성인이 부목사를 데려가게 합니다. 모두 1장씩, 그리고 한 명이 1장 더.`);
+      log(st, `부목사를 미끼로 남깁니다. 모두 1장씩, 그리고 한 명이 1장 더.`);
       ev(st, 'sacrificeStart');
       const order = rotate(alive(st).map(s => s.i), st.lead).filter(i => st.seats[i].hand.length);
       st.pending = { type: 'discard', seat: order[0], queue: order.slice(1), why: 'sacrifice' };
       return;
     }
-    return err('싸움 / 숨기 / 도망 중에서 고르세요.');
+    return err('싸우기 / 숨기 / 도망 중에서 고르세요.');
   },
 
   strike(st, seat, a, p) {
     const e = st.encounter, s = st.seats[seat];
     if (a.type === 'pass') {
-      if (s.hand.some(canStrikeWith)) return err('타격할 카드가 있으면 1장 내야 합니다.');
-      log(st, `${s.name}: 타격하지 못했습니다.`);
+      if (s.hand.some(canStrikeWith)) return err('공격할 카드가 있으면 1장 내야 합니다.');
+      log(st, `${s.name}: 공격할 카드가 없습니다.`);
       ev(st, 'noStrike', { seat });
       return afterStrike(st, 0, null);
     }
     if (a.type === 'regroup') {
       const k = s.hand.indexOf(a.card);
-      if (k < 0 || suitOf(a.card) !== 'C' || rankOf(a.card) === 1) return err('재집결은 ♣ 카드로만 가능합니다.');
+      if (k < 0 || suitOf(a.card) !== 'C' || rankOf(a.card) === 1) return err('카드 바꾸기는 ♣ 카드로만 할 수 있습니다.');
       const t = st.wayside.indexOf(a.take);
-      if (t < 0) return err('길가에서 가져올 카드를 고르세요.');
+      if (t < 0) return err('가져올 버린 카드를 고르세요.');
       s.hand.splice(k, 1);
       const took = st.wayside.splice(t, 1)[0];
       toWayside(st, a.card);
       s.hand.push(took);
-      log(st, `↺ ${s.name}: ${cname(a.card)}로 재집결 → ${cname(took)} 획득 (피해 없음)`);
+      log(st, `↺ ${s.name}: ${cname(a.card)}로 카드 바꾸기 → ${cname(took)} 획득 `);
       ev(st, 'regroup', { seat, card: a.card, took });
       return afterStrike(st, 0, null);
     }
@@ -271,7 +271,7 @@ const HANDLERS = {
     else toWayside(st, id);
     if (r === 12) e.shelter += 5;
     const rallyTxt = r === 13 && a.rally ? ` (${a.rally}(으)로 집결)` : '';
-    log(st, `⚔ ${s.name}: ${cname(id)}${rallyTxt} → ${dmg} 피해`);
+    log(st, `${s.name}: ${cname(id)}${rallyTxt} → ${dmg} 피해`);
     ev(st, 'strike', { seat, card: id, dmg, rally: a.rally || null });
     // 잭의 회수 (§9)
     if (r === 11) {
@@ -280,7 +280,7 @@ const HANDLERS = {
         e._pendingDmg = { dmg, card: id };
         st.pending = { type: 'retrieve', seat, suit: su };
         return;
-      } else log(st, `(${card(id).name}: 회수할 카드가 없습니다.)`);
+      } else log(st, `(${card(id).name}: 되찾을 카드가 없습니다.)`);
     }
     return afterStrike(st, dmg, id);
   },
@@ -292,7 +292,7 @@ const HANDLERS = {
       const t = st.wayside.indexOf(a.card);
       if (t < 0 || suitOf(a.card) !== pd.card[0] || a.card === pd.card) return err('같은 무늬의 다른 카드를 고르세요.');
       st.wayside.splice(t, 1); s.hand.push(a.card);
-      log(st, `✋ ${card(pd.card).name}의 회수: ${cname(a.card)}을(를) 가방으로`);
+      log(st, `${card(pd.card).name}의 되찾기: ${cname(a.card)}을(를) 손으로`);
       ev(st, 'retrieve', { seat, card: a.card });
     }
     return afterStrike(st, pd.dmg, pd.card);
@@ -300,20 +300,20 @@ const HANDLERS = {
 
   cover(st, seat, a, p) {
     const s = st.seats[seat];
-    if (a.type !== 'cover') return err('방어할 카드를 고르세요.');
+    if (a.type !== 'cover') return err('막을 카드를 고르세요.');
     const cards = a.cards || [], wreck = a.wreck || [];
     let total = 0;
     const hand = [...s.hand];
     for (const c of cards) { const k = hand.indexOf(c); if (k < 0) return err('가방에 없는 카드'); hand.splice(k, 1); total += coverValue(c); }
     const wr = [...st.wreckage];
     for (const w of wreck) { const k = wr.indexOf(w); if (k < 0) return err('잔해 없음'); wr.splice(k, 1); total += wreckValue(w); }
-    if (a.companion) { if (!spendableCompanion(st)) return err('동행을 소모할 수 없습니다.'); total += 10; }
-    if (total < p.need) return err(`방어가 부족합니다 (${total}/${p.need}).`);
+    if (a.companion) { if (!spendableCompanion(st)) return err('동료를 희생할 수 없습니다.'); total += 10; }
+    if (total < p.need) return err(`막을 카드가 부족합니다 (${total}/${p.need}).`);
     s.hand = hand; st.wreckage = wr;
     for (const w of wreck) st.removed.push(w);
     for (const c of cards) toWayside(st, c);
     if (a.companion) spendCompanion(st, seat);
-    log(st, `🛡 ${s.name}: ${p.need} 방어 (${total} 사용${wreck.length ? ', 잔해 포함' : ''})`);
+    log(st, `${s.name}: ${p.need} 막음 (${total} 사용${wreck.length ? ', 방패 사용' : ''})`);
     ev(st, 'cover', { seat, need: p.need, total, cards, wreck, companion: !!a.companion });
     return nextCover(st);
   },
@@ -321,12 +321,12 @@ const HANDLERS = {
   discard(st, seat, a, p) {
     const s = st.seats[seat];
     if (a.type !== 'discard') return err('버릴 카드를 고르세요.');
-    if (a.companion) { if (!spendableCompanion(st) || p.why === 'sacrifice') return err('동행을 소모할 수 없습니다.'); spendCompanion(st, seat); }
+    if (a.companion) { if (!spendableCompanion(st) || p.why === 'sacrifice') return err('동료를 희생할 수 없습니다.'); spendCompanion(st, seat); }
     else {
       const k = s.hand.indexOf(a.card); if (k < 0) return err('가방에 없는 카드');
       s.hand.splice(k, 1); toWayside(st, a.card);
     }
-    log(st, `${s.name}: ${a.companion ? '동행을 희생' : cname(a.card) + ' 버림'}`);
+    log(st, `${s.name}: ${a.companion ? '동료를 희생' : cname(a.card) + ' 버림'}`);
     ev(st, 'discard', { seat, card: a.card || null });
     const nextQ = p.queue.filter(i => st.seats[i].hand.length || (p.why === 'flee' && spendableCompanion(st)));
     if (nextQ.length) { st.pending = { ...p, seat: nextQ[0], queue: nextQ.slice(1) }; return; }
@@ -347,7 +347,7 @@ function rotate(list, start) { const k = list.indexOf(start); if (k < 0) return 
 
 function spendCompanion(st, seat) {
   const c = st.companion; st.companion = null;
-  log(st, `💔 ${nm(st, seat)}이(가) 동행 ${card(c).name}을(를) 떠나보냈습니다 (10으로 사용).`);
+  log(st, `${nm(st, seat)}이(가) 동료 ${card(c).name}을(를) 희생했습니다 (방어 10).`);
   ev(st, 'companionLeave', { card: c, seat });
 }
 
@@ -355,7 +355,7 @@ function endRefuge(st) {
   const id = st.location;
   if (rankOf(id) >= 11 && !st.companion && id !== 'H1') {
     st.companion = id;
-    log(st, `🤝 ${card(id).name}이(가) 일행에 합류했습니다! ${card(id).ability}`);
+    log(st, `${card(id).name}이(가) 동료로 합류했습니다! ${card(id).ability}`);
     ev(st, 'companionJoin', { card: id });
   }
   return endTurn(st);
@@ -371,15 +371,15 @@ function afterStrike(st, dmg, id) {
   e.rem -= dmg;
   ev(st, 'hp', { rem: e.rem });
   if (e.noCounter) {
-    log(st, '숨어 있어 반격이 없습니다.');
+    log(st, '숨어 있어서 화성인이 공격하지 못합니다.');
     ev(st, 'noCounter');
     return nextRound(st);
   }
   const amt = Math.max(0, e.atk - e.shelter);
-  if (e.shelter) log(st, `🕊 피난처 효과: 반격 ${e.atk} → ${amt}`);
+  if (e.shelter) log(st, `보호막: 화성인 공격 ${e.atk} → ${amt}`);
   if (amt <= 0) { ev(st, 'noCounter'); return nextRound(st); }
   const order = rotate(alive(st).map(s => s.i), e.front);
-  log(st, `🔥 ${card(e.card).name}의 반격! 모두 각자 ${amt} 방어`);
+  log(st, `${card(e.card).name}의 공격! 모두 각자 ${amt} 막아야 함`);
   ev(st, 'counter', { amt });
   startCover(st, order, amt, 'counter');
 }
@@ -388,7 +388,7 @@ function defeat(st, direct, id) {
   const e = st.encounter;
   if (direct) { st.wreckage.push(e.card); st.flags.wreckEver = true; }
   else st.removed.push(e.card);
-  log(st, direct ? `💥 직격! ${card(e.card).name} 격파 → 잔해(방패 ${wreckValue(e.card)}) 획득` : `☠ ${card(e.card).name} 격파!`);
+  log(st, direct ? `딱 맞춤 처치! ${card(e.card).name} → 방패 ${wreckValue(e.card)} 획득` : `${card(e.card).name} 격파!`);
   ev(st, 'defeat', { card: e.card, direct });
   if (e.card === 'S8' && st.location === 'H3') beat(st, 'firstBlow');
   if (id && ['D5', 'D6', 'D7', 'D11'].includes(id) && st.location === 'H7') beat(st, 'gunners');
@@ -427,7 +427,7 @@ function fall(st, i) {
   s.alive = false;
   for (const c of s.hand) toWayside(st, c);
   s.hand = [];
-  log(st, `✖ ${s.name}이(가) 쓰러졌습니다…`);
+  log(st, `${s.name}이(가) 쓰러졌습니다…`);
   ev(st, 'fall', { seat: i });
 }
 function nextRound(st) {
@@ -443,10 +443,10 @@ function finishEscape(st, why) {
   if (why === 'sacrifice') {
     st.companion = null;
     st.flags.curateFate = 'taken'; st.flags.curateAt = st.location;
-    log(st, `✝ ${card(e.card).name}이(가) 부목사를 데려갔습니다. 화성인은 여정 덱으로 돌아갑니다.`);
+    log(st, `${card(e.card).name}이(가) 부목사를 데려갔습니다. 화성인은 앞으로 갈 길 속으로 사라졌습니다.`);
     ev(st, 'curateTaken');
   } else {
-    log(st, `🏃 탈출 성공! ${card(e.card).name}은(는) 여정 덱 속으로 돌아갔습니다. 다시 만나게 될 것입니다.`);
+    log(st, `탈출 성공! ${card(e.card).name}은(는) 앞으로 갈 길 어딘가에 다시 숨었습니다.`);
     ev(st, 'fled', { card: e.card });
   }
   const pos = Math.floor(Math.random() * (st.journey.length + 1));
@@ -464,14 +464,14 @@ function endTurn(st) {
 function lose(st, why) {
   st.pending = null;
   st.result = { win: false, why, score: null };
-  log(st, `☠ 패배: ${why}`);
+  log(st, `패배: ${why}`);
   ev(st, 'gameOver', { win: false });
 }
 function win(st) {
   st.pending = null;
   const score = scoreGame(st);
   st.result = { win: true, why: '프림로즈 힐에 도착해 화성인의 몰락을 지켜보았습니다.', score };
-  log(st, `🌅 승리! ${st.result.why}`);
+  log(st, `승리! ${st.result.why}`);
   ev(st, 'gameOver', { win: true });
 }
 
@@ -481,24 +481,24 @@ function free(st, seat, a) {
   if (!s || !s.alive) return err('쓰러진 여행자는 행동할 수 없습니다.');
   const p = st.pending;
   if (a.type === 'bacteria') {
-    if (!st.encounter || !p || !['battle', 'strike'].includes(p.type)) return err('전투 중에만 사용할 수 있습니다.');
+    if (!st.encounter || !p || !['battle', 'strike'].includes(p.type)) return err('화성인과 싸울 때만 쓸 수 있습니다.');
     const k = s.hand.indexOf('C1'); if (k < 0) return err('박테리아가 없습니다.');
     s.hand.splice(k, 1); st.removed.push('C1');
     const before = st.encounter.rem;
     st.encounter.rem = Math.floor(before / 2);
-    log(st, `🦠 ${s.name}: 지구의 박테리아! ${card(st.encounter.card).name} 체력 ${before} → ${st.encounter.rem}`);
+    log(st, `${s.name}: 지구의 박테리아! ${card(st.encounter.card).name} 체력 ${before} → ${st.encounter.rem}`);
     ev(st, 'bacteria', { seat, before, after: st.encounter.rem });
     if (st.encounter.rem <= 0) { return defeat(st, false, null) || ok(); }
     return ok();
   }
   if (a.type === 'chopper') {
-    if (!curateAboard(st) || st.settings.pledge) return err('처리할 부목사가 없습니다.');
+    if (!curateAboard(st) || st.settings.pledge) return err('떠나보낼 부목사가 없습니다.');
     if (p && ['cover', 'discard', 'pickExtra', 'retrieve'].includes(p.type)) return err('지금은 할 수 없습니다.');
     const k = s.hand.indexOf('C10'); if (k < 0) return err('고기 칼이 없습니다.');
     s.hand.splice(k, 1); toWayside(st, 'C10');
     st.companion = null;
     st.flags.curateFate = 'dispatched'; st.flags.curateAt = st.location;
-    log(st, `🔪 ${s.name}: "마지막 한 줌의 인간다움으로, 칼날을 돌렸다." 부목사가 떠났습니다.`);
+    log(st, `${s.name}: 부목사가 떠났습니다.`);
     ev(st, 'chopper', { seat });
     return ok();
   }
@@ -519,7 +519,7 @@ export function canTap(st, seat, beatId) {
   const b = CHRONICLE.find(c => c.id === beatId);
   if (!b || b.disabled || st.chronicle[beatId]) return { ok: false, msg: '불가' };
   const p = st.pending;
-  if (st.encounter || !p || !['flip', 'refuge'].includes(p.type)) return { ok: false, msg: '조우 밖에서만 탭할 수 있습니다.' };
+  if (st.encounter || !p || !['flip', 'refuge'].includes(p.type)) return { ok: false, msg: '화성인과 싸우는 중이 아닐 때만 할 수 있습니다.' };
   const s = st.seats[seat];
   const has = c => s.hand.includes(c) && !st.tapped.includes(c);
   if (b.companionTap) {
@@ -532,7 +532,7 @@ export function canTap(st, seat, beatId) {
     if (Array.isArray(need)) { const f = need.find(has); if (!f) return { ok: false, msg: '조건 미충족' }; cards.push(f); }
     else { if (!has(need)) return { ok: false, msg: '조건 미충족' }; cards.push(need); }
   }
-  if (b.refuge) { if (p.type !== 'refuge' || p.seat !== seat || p.left < 1) return { ok: false, msg: '자기 휴식 차례에만' }; return { ok: true, cards, refuge: true }; }
+  if (b.refuge) { if (p.type !== 'refuge' || p.seat !== seat || p.left < 1) return { ok: false, msg: '자기 쉼터 차례에만' }; return { ok: true, cards, refuge: true }; }
   return { ok: true, cards };
 }
 export function tapOptions(st, seat) { return CHRONICLE.filter(b => canTap(st, seat, b.id).ok).map(b => b.id); }
