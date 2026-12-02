@@ -97,23 +97,35 @@ function beam(x1, y1, x2, y2, cls = '') {
 // ── 화성인 기계 ──
 // 삼각대 전투 기계 — 발판 중심 x, 지면 y, 크기 s
 function tripod(x, gy, s, color = PAL.ink, o = {}) {
-  const hx = x, hy = gy - 330 * s;
-  const leg = (fx, kx, ky) => `<path d="M${f(hx + fx * s)} ${f(hy + 18 * s)}L${f(hx + kx * s)} ${f(hy + ky * s)}L${f(x + (kx * 1.35) * s)} ${gy}" stroke="${color}" stroke-width="${f(9 * s)}" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="${f(hx + kx * s)}" cy="${f(hy + ky * s)}" r="${f(8 * s)}" fill="${color}"/>`;
-  let g = `<g${o.cls ? ` class="${o.cls}"` : ''}>`;
-  g += leg(-20, -80, 150) + leg(18, 70, 140) + leg(0, -8, 175);
-  // 몸통(두건)
-  g += `<path d="M${f(hx - 62 * s)} ${f(hy + 10 * s)}C${f(hx - 66 * s)} ${f(hy - 40 * s)} ${f(hx - 20 * s)} ${f(hy - 62 * s)} ${f(hx + 18 * s)} ${f(hy - 58 * s)}C${f(hx + 60 * s)} ${f(hy - 52 * s)} ${f(hx + 74 * s)} ${f(hy - 12 * s)} ${f(hx + 66 * s)} ${f(hy + 14 * s)}Q${f(hx)} ${f(hy + 40 * s)} ${f(hx - 62 * s)} ${f(hy + 10 * s)}Z" fill="${color}"/>`;
-  g += `<path d="M${f(hx - 40 * s)} ${f(hy - 36 * s)}Q${f(hx + 10 * s)} ${f(hy - 66 * s)} ${f(hx + 50 * s)} ${f(hy - 30 * s)}" stroke="${o.rim || '#6a3a22'}" stroke-width="${f(3 * s)}" fill="none" opacity=".7"/>`;
-  // 눈
-  g += `<ellipse cx="${f(hx + 40 * s)}" cy="${f(hy - 10 * s)}" rx="${f(11 * s)}" ry="${f(7 * s)}" fill="${o.eye || PAL.flame}"/><ellipse cx="${f(hx + 40 * s)}" cy="${f(hy - 10 * s)}" rx="${f(24 * s)}" ry="${f(16 * s)}" fill="${o.eye || PAL.flame}" opacity=".3" filter="url(#blur3)"/>`;
-  // 촉수
-  for (let k = 0; k < 4; k++) g += `<path d="M${f(hx - 30 * s + k * 18 * s)} ${f(hy + 22 * s)}q${f(-12 * s)} ${f(40 * s)} ${f(6 * s)} ${f(70 * s + k * 8 * s)}q${f(14 * s)} ${f(22 * s)} ${f(-4 * s)} ${f(40 * s)}" stroke="${color}" stroke-width="${f(3.2 * s)}" fill="none" stroke-linecap="round"/>`;
-  // 열선 발사기 팔
-  g += `<path d="M${f(hx + 50 * s)} ${f(hy + 4 * s)}L${f(hx + 96 * s)} ${f(hy + 20 * s)}" stroke="${color}" stroke-width="${f(6 * s)}" stroke-linecap="round"/><rect x="${f(hx + 92 * s)}" y="${f(hy + 10 * s)}" width="${f(22 * s)}" height="${f(16 * s)}" rx="${f(4 * s)}" fill="${color}"/>`;
-  if (o.cage) g += `<path d="M${f(hx - 50 * s)} ${f(hy + 28 * s)}l${f(-10 * s)} ${f(70 * s)}h${f(56 * s)}l${f(-6 * s)} ${f(-70 * s)}" stroke="${color}" stroke-width="${f(3 * s)}" fill="${color}" fill-opacity=".25"/>` + [0, 1, 2, 3].map(k => `<path d="M${f(hx - 56 * s + k * 15 * s)} ${f(hy + 34 * s)}v${f(62 * s)}" stroke="${color}" stroke-width="${f(2.2 * s)}"/>`).join('') + `<circle cx="${f(hx - 38 * s)}" cy="${f(hy + 70 * s)}" r="${f(6 * s)}" fill="${color}"/><circle cx="${f(hx - 22 * s)}" cy="${f(hy + 74 * s)}" r="${f(6 * s)}" fill="${color}"/>`;
+  // 알빔 코헤아(1906) 풍: 고깔 두건 + 둥근 두 눈 + 가늘고 긴 마디 다리 + 늘어진 촉수
+  const hx = x, hy = gy - 360 * s;
+  const sw = f(3.2 * s), r = rng(Math.round(x * 7 + gy));
+  let g = `<g${o.cls ? ` class="${o.cls}"` : ''} stroke-linecap="round" stroke-linejoin="round">`;
+  const leg = (kx, ky, fx) => {
+    const kneeX = hx + kx * s, kneeY = hy + ky * s, footX = x + fx * s;
+    return `<path d="M${f(hx)} ${f(hy + 16 * s)}L${f(kneeX)} ${f(kneeY)}L${f(footX)} ${gy}" stroke="${color}" stroke-width="${sw}" fill="none"/>`
+      + `<path d="M${f(hx + 2 * s)} ${f(hy + 16 * s)}L${f(kneeX + 3 * s)} ${f(kneeY)}" stroke="${color}" stroke-width="${f(1.2 * s)}" fill="none" opacity=".7"/>`
+      + `<circle cx="${f(kneeX)}" cy="${f(kneeY)}" r="${f(6 * s)}" fill="${color}"/><circle cx="${f(footX)}" cy="${gy}" r="${f(5 * s)}" fill="${color}"/>`;
+  };
+  g += leg(-110, 160, -175) + leg(95, 150, 160) + leg(-12, 210, 20);
+  // 촉수: 가는 철사처럼 여러 가닥 늘어짐
+  for (let k = 0; k < 14; k++) {
+    const sx = hx + (-34 + k * 5) * s, len = (90 + r() * 140) * s, sway = (r() - .5) * 60 * s;
+    g += `<path d="M${f(sx)} ${f(hy + 20 * s)}C${f(sx + sway * .3)} ${f(hy + 20 * s + len * .35)} ${f(sx - sway)} ${f(hy + 20 * s + len * .7)} ${f(sx + sway * .6)} ${f(hy + 20 * s + len)}" stroke="${color}" stroke-width="${f((.8 + r() * 1.2) * s)}" fill="none" opacity="${f(.65 + r() * .35)}"/>`;
+  }
+  // 몸통 + 고깔 두건(넓은 챙)
+  g += `<ellipse cx="${hx}" cy="${f(hy + 8 * s)}" rx="${f(36 * s)}" ry="${f(20 * s)}" fill="${color}"/>`;
+  g += `<path d="M${f(hx - 70 * s)} ${f(hy - 6 * s)}Q${hx} ${f(hy - 22 * s)} ${f(hx + 70 * s)} ${f(hy - 6 * s)}Q${hx} ${f(hy + 4 * s)} ${f(hx - 70 * s)} ${f(hy - 6 * s)}Z" fill="${color}"/>`;
+  g += `<path d="M${f(hx - 34 * s)} ${f(hy - 14 * s)}Q${f(hx - 20 * s)} ${f(hy - 58 * s)} ${hx} ${f(hy - 70 * s)}Q${f(hx + 20 * s)} ${f(hy - 58 * s)} ${f(hx + 34 * s)} ${f(hy - 14 * s)}Z" fill="${color}"/>`;
+  g += `<circle cx="${hx}" cy="${f(hy - 72 * s)}" r="${f(4 * s)}" fill="${color}"/><path d="M${hx} ${f(hy - 76 * s)}V${f(hy - 92 * s)}" stroke="${color}" stroke-width="${f(1.6 * s)}"/>`;
+  // 두 눈 (밝은 원 + 동공)
+  const eyeC = o.eye || '#f2e6c8';
+  for (const ex of [-14, 14]) g += `<circle cx="${f(hx + ex * s)}" cy="${f(hy + 6 * s)}" r="${f(8 * s)}" fill="${eyeC}"/><circle cx="${f(hx + ex * s + 2 * s)}" cy="${f(hy + 7 * s)}" r="${f(3.4 * s)}" fill="${color}"/>`;
+  // 열선 발사관 (긴 막대)
+  g += `<path d="M${f(hx + 20 * s)} ${f(hy - 4 * s)}L${f(hx + 60 * s)} ${f(hy - 40 * s)}" stroke="${color}" stroke-width="${f(2.4 * s)}"/><path d="M${f(hx + 48 * s)} ${f(hy - 46 * s)}L${f(hx + 120 * s)} ${f(hy - 30 * s)}" stroke="${color}" stroke-width="${f(7 * s)}"/><circle cx="${f(hx + 122 * s)}" cy="${f(hy - 30 * s)}" r="${f(4.5 * s)}" fill="${PAL.flameHi}"/>`;
+  if (o.cage) g += `<path d="M${f(hx - 40 * s)} ${f(hy + 30 * s)}l${f(-8 * s)} ${f(66 * s)}h${f(48 * s)}l${f(-6 * s)} ${f(-66 * s)}" stroke="${color}" stroke-width="${f(2.4 * s)}" fill="${color}" fill-opacity=".2"/>` + [0, 1, 2, 3].map(k => `<path d="M${f(hx - 45 * s + k * 13 * s)} ${f(hy + 34 * s)}v${f(60 * s)}" stroke="${color}" stroke-width="${f(1.6 * s)}"/>`).join('') + `<circle cx="${f(hx - 30 * s)}" cy="${f(hy + 70 * s)}" r="${f(6 * s)}" fill="${color}"/><circle cx="${f(hx - 14 * s)}" cy="${f(hy + 74 * s)}" r="${f(6 * s)}" fill="${color}"/>`;
   g += '</g>';
-  const muzzle = [hx + 114 * s, hy + 18 * s];
-  return { svg: g, muzzle, head: [hx, hy] };
+  return { svg: g, muzzle: [hx + 124 * s, hy - 30 * s], head: [hx, hy] };
 }
 function fallenTripod(x, gy, s, color) {
   return `<g transform="translate(${x},${gy}) scale(${s})"><path d="M-120 0C-130 -40 -80 -70 -30 -66C20 -62 60 -30 56 0Z" fill="${color}"/><path d="M40 -10L180 -60L260 0M-100 -8L-220 -40L-300 0M0 -20L60 -120L150 -150" stroke="${color}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M-60 -4q-20 30 10 40q20 10 0 30" stroke="${color}" stroke-width="3" fill="none"/></g>`;
@@ -138,11 +150,11 @@ function martian(x, y, s, color = '#4a3a2e') {
     const sx = side * (14 + k * 2), w = 2.5 + (k % 3);
     g += `<path d="M${sx} 46C${f(sx + side * (20 + k * 9))} ${f(80 + k * 6)} ${f(sx + side * (4 + k * 14))} ${f(130 + k * 8)} ${f(sx + side * (30 + k * 12))} ${f(170 + (k % 4) * 16)}" stroke="#2a1e16" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
   }
-  g += `<path d="M-74 10C-80 -50 -40 -80 0 -78C44 -80 82 -46 76 8C72 46 40 58 0 58C-40 58 -70 44 -74 10Z" fill="url(#mbody)" stroke="#1e140e" stroke-width="3"/>`;
+  g += `<path d="M-66 14C-74 -60 -40 -100 0 -100C42 -100 76 -60 68 14C64 46 38 56 0 56C-38 56 -62 46 -66 14Z" fill="url(#mbody)" stroke="#1e140e" stroke-width="3"/>`;
   g += [[-50, -40, 20], [-20, -60, 30], [30, -58, 26], [54, -30, 18]].map(([a1, b1, l]) => `<path d="M${a1} ${b1}q${l / 2} -8 ${l} 2" stroke="#2a1e16" stroke-width="2" fill="none" opacity=".7"/>`).join('');
-  g += `<path d="M-60 -4Q-30 -26 -8 -6M60 -4Q30 -26 8 -6" stroke="#1e140e" stroke-width="6" fill="none" stroke-linecap="round"/>`;
-  for (const ex of [-30, 30]) g += `<ellipse cx="${ex}" cy="6" rx="19" ry="14" fill="#120806"/><ellipse cx="${ex}" cy="7" rx="7" ry="5" fill="${PAL.ember}"/><circle cx="${ex - 5}" cy="2" r="2.5" fill="#ffd9a0"/><ellipse cx="${ex}" cy="7" rx="16" ry="12" fill="${PAL.ember}" opacity=".25" filter="url(#blur3)"/>`;
-  g += `<path d="M-12 30L0 52L12 30Q0 38 -12 30Z" fill="#120806"/><path d="M-6 34L0 44L6 34" stroke="#5a1a0c" stroke-width="2" fill="none"/>`;
+  g += [[-44, -10, 30], [-50, 20, 26], [40, 22, 28], [-6, -50, 24]].map(([a1, b1, l]) => `<path d="M${a1} ${b1}q${l / 3} 6 ${l} -2" stroke="#2a1e16" stroke-width="2.5" fill="none" opacity=".6"/>`).join('');
+  for (const ex of [-28, 28]) g += `<ellipse cx="${ex}" cy="4" rx="23" ry="19" fill="#0e0604"/><ellipse cx="${ex + 2}" cy="7" rx="4" ry="6" fill="${PAL.ember}"/><ellipse cx="${ex}" cy="6" rx="22" ry="17" fill="${PAL.ember}" opacity=".18" filter="url(#blur3)"/>`;
+  g += `<path d="M-50 -18L-10 -8M50 -18L10 -8" stroke="#0e0604" stroke-width="5" stroke-linecap="round"/>`;
   return g + '</g>';
 }
 function handlingMachine(x, y, s, color = PAL.ink) {
@@ -299,18 +311,18 @@ const land = (c1 = '#3a2618', c2 = '#2a1a10', y = GY, seed = 3) => hills(W, y - 
 const SCENES = {
   // ♠ 화성인
   S1() { const t = tripod(300, 560, 1.25); return sky(W, H, BLOOD, { glow: [360, 300, 260, '#ff8a3a'] }) + houses(-10, 540, 560, 70, '#3a1408', 1, { lit: '#f7a634', ruin: '#1a0806' }) + fire(100, 560, 90, 150, 2) + fire(470, 560, 70, 120, 3) + smoke(120, 330, 50, '#1a0c08', 4, 8, .7) + t.svg + beam(t.muzzle[0], t.muzzle[1], 40, 520) + ground(W, 560, '#1a0806'); },
-  S13() { return sky(W, H, [[0, '#1a0806'], [.6, '#5a1a0c'], [1, '#a23a1c']], { glow: [264, 330, 240, '#ff7a3a'] }) + pit(264, 500, 230, { glow: PAL.flame }) + martian(264, 330, 1.7) + ground(W, 520, '#1a0c08') + smoke(80, 200, 40, '#2a0c06', 5) + smoke(450, 220, 40, '#2a0c06', 6); },
+  S13() { return sky(W, H, [[0, '#1a0806'], [.6, '#5a1a0c'], [1, '#a23a1c']], { glow: [264, 330, 240, '#ff7a3a'] }) + ground(W, 560, '#1a0c08') + pit(264, 540, 240, { glow: PAL.flame }) + martian(264, 300, 1.55) + smoke(80, 200, 40, '#2a0c06', 5) + smoke(450, 220, 40, '#2a0c06', 6); },
   S12() { return sky(W, H, DUSK, { glow: [264, 380, 200, '#ffb15a'] }) + pit(264, 500, 220, { glow: PAL.flame }) + handlingMachine(264, 420, 1.3) + smoke(264, 300, 30, '#4a6a3a', 7, 6, .5) + ground(W, 520, '#2a1a10'); },
-  S11() { return sky(W, H, DUSK, { glow: [400, 200, 160, '#ffd08a'] }) + flyingMachine(270, 220, 1.1) + land('#4a2a18', '#2a1a10') + pit(264, 520, 180, { glow: PAL.ember }) + pines(0, 160, 500, 90, '#2a1a10', 3) + pines(380, 540, 500, 90, '#2a1a10', 4); },
+  S11() { return sky(W, H, DUSK, { glow: [400, 200, 160, '#ffd08a'] }) + flyingMachine(270, 220, 1.1) + land('#4a2a18', '#2a1a10') + pit(264, 520, 180, { glow: PAL.ember }) + martian(264, 470, .55) + pines(0, 160, 500, 90, '#2a1a10', 3) + pines(380, 540, 500, 90, '#2a1a10', 4); },
   S10() { return sky(W, H, [[0, '#120806'], [.55, '#3a140a'], [1, '#8a3a1c']]) + pit(264, 450, 260, { glow: PAL.flameHi }) + cylinder(264, 420, .9, { rot: -8 }) + handlingMachine(120, 400, .55) + handlingMachine(420, 410, .5) + smoke(264, 260, 50, '#3a1a0c', 8, 8, .6) + ground(W, 470, '#1a0c08'); },
   S9() { const t = tripod(264, 560, 1.3, PAL.ink, { cage: true }); return sky(W, H, SMOG, { glow: [264, 200, 200, '#e8a86a'] }) + houses(-10, 540, 560, 60, '#2a2018', 5, { ruin: '#1a1410' }) + t.svg + crowd(20, 200, 560, .5, '#1a1410', 8, { arm: 'raise' }) + ground(W, 560, '#1a1410'); },
   S8() { const t = tripod(200, 580, 1.15); return sky(W, H, BLOOD, { glow: [480, 470, 180, '#ffb15a'] }) + land('#3a1408', '#1a0806', 560) + t.svg + beam(t.muzzle[0], t.muzzle[1], 500, 500) + fire(470, 560, 110, 200, 9) + crowd(330, 440, 562, .45, '#1a0806', 10) ; },
-  S7() { return sky(W, H, SMOG, { glow: [264, 120, 120, '#c8a070'] }) + river(W, 470, 120, '#4a4038', '#2a241e') + bridge(-10, 540, 440, 60, '#2a2018', 5) + smoke(264, 300, 90, '#0e0a08', 11, 12, .92) + smoke(420, 360, 70, '#0e0a08', 12, 8, .9) + houses(-10, 540, 380, 50, '#3a3028', 13) + ground(W, 590, '#1a1410'); },
-  S6() { return sky(W, H, [[0, '#3a1410'], [.6, '#a2391c'], [1, '#e8a86a']]) + houses(-10, 540, 500, 90, '#3a2418', 14, { ruin: '#2a140a' }) + river(W, 500, 100, '#8a2a1c', '#4a120a') + redWeed(-10, 540, 520, 300, 15) + ground(W, 600, '#3a1008'); },
-  S5() { return sky(W, H, GREENSKY, { glow: [264, 380, 200, '#c8e08a'] }) + pit(264, 500, 240, { glow: '#8adf6a' }) + excavator(264, 450, 1) + smoke(150, 380, 30, '#9ad07a', 16, 6, .55) + smoke(380, 370, 30, '#9ad07a', 17, 6, .55) + ground(W, 520, '#1c2414'); },
-  S4() { return `<rect width="${W}" height="${H}" fill="#1a120c"/><rect x="40" y="60" width="450" height="460" fill="#2a1e14"/>` + hatch(W, H, .12) + `<path d="M300 140Q360 120 380 180Q400 240 340 250Q290 260 280 200Q270 160 300 140Z" fill="#f0c890"/><path d="M300 140Q360 120 380 180Q400 240 340 250Q290 260 280 200Q270 160 300 140Z" fill="#ffe0a0" opacity=".5" filter="url(#blur6)"/>` + tentacle(330, 200, 1.1) + man(120, 500, .9, '#0e0a08', { hat: 'clergy', arm: 'pray', coat: 'cassock' }) + man(190, 500, .95, '#0e0a08', { hat: 'none', flip: true }) + ground(W, 500, '#0e0a08'); },
-  S3() { return sky(W, H, NIGHT, { stars: 3 }) + land('#2a2a1e', '#1a1a12') + pit(264, 470, 230, { glow: PAL.flame }) + cylinder(264, 420, 1.15, { rot: 0, thread: true }) + crowd(10, 150, 520, .5, '#0e0e0a', 18) + crowd(390, 520, 520, .5, '#0e0e0a', 19); },
-  S2() { return sky(W, H, NIGHT, { stars: 4 }) + `<path d="M520 40L250 330" stroke="${PAL.flame}" stroke-width="30" opacity=".35" filter="url(#blur12)"/><path d="M520 40L260 320" stroke="#fff0c4" stroke-width="5" opacity=".9"/>` + cylinder(250, 340, .55, { rot: -48 }) + `<circle cx="240" cy="350" r="70" fill="${PAL.flame}" opacity=".45" filter="url(#blur12)"/>` + land('#28301e', '#181e12') + pines(0, 540, 520, 80, '#10140c', 20); },
+  S7() { return sky(W, H, SMOG, { glow: [264, 120, 120, '#c8a070'] }) + houses(-10, 540, 380, 50, '#3a3028', 13) + tripod(380, 430, .75, '#141010').svg + river(W, 470, 120, '#4a4038', '#2a241e') + bridge(-10, 540, 440, 60, '#2a2018', 5) + `<rect x="360" y="170" width="190" height="16" fill="#0e0a08" opacity=".8"/>` + smoke(200, 330, 90, '#0e0a08', 11, 12, .9) + smoke(120, 380, 70, '#0e0a08', 12, 8, .9) + ground(W, 590, '#1a1410'); },
+  S6() { return sky(W, H, [[0, '#3a1410'], [.6, '#a2391c'], [1, '#e8a86a']]) + tripod(400, 500, .7, '#2a0c06').svg + houses(-10, 540, 500, 90, '#3a2418', 14, { ruin: '#2a140a' }) + river(W, 500, 100, '#8a2a1c', '#4a120a') + redWeed(-10, 540, 520, 300, 15) + ground(W, 600, '#3a1008'); },
+  S5() { return sky(W, H, GREENSKY, { glow: [264, 380, 200, '#c8e08a'] }) + pit(264, 500, 240, { glow: '#8adf6a' }) + excavator(264, 450, 1) + martian(264, 360, .55) + smoke(150, 380, 30, '#9ad07a', 16, 6, .55) + smoke(380, 370, 30, '#9ad07a', 17, 6, .55) + ground(W, 520, '#1c2414'); },
+  S4() { return `<rect width="${W}" height="${H}" fill="#1a120c"/><rect x="40" y="60" width="450" height="460" fill="#2a1e14"/>` + hatch(W, H, .12) + `<path d="M300 140Q360 120 380 180Q400 240 340 250Q290 260 280 200Q270 160 300 140Z" fill="#f0c890"/><path d="M300 140Q360 120 380 180Q400 240 340 250Q290 260 280 200Q270 160 300 140Z" fill="#ffe0a0" opacity=".5" filter="url(#blur6)"/>` + martian(340, 190, .45) + tentacle(330, 220, 1.1) + man(120, 500, .9, '#0e0a08', { hat: 'clergy', arm: 'pray', coat: 'cassock' }) + man(190, 500, .95, '#0e0a08', { hat: 'none', flip: true }) + ground(W, 500, '#0e0a08'); },
+  S3() { return sky(W, H, NIGHT, { stars: 3 }) + land('#2a2a1e', '#1a1a12') + pit(264, 470, 230, { glow: PAL.flame }) + cylinder(230, 430, 1.05, { rot: 0, thread: true }) + martian(380, 380, .7) + crowd(10, 150, 520, .5, '#0e0e0a', 18) + crowd(420, 520, 520, .5, '#0e0e0a', 19); },
+  S2() { return sky(W, H, NIGHT, { stars: 4 }) + `<path d="M520 40L250 330" stroke="${PAL.flame}" stroke-width="30" opacity=".35" filter="url(#blur12)"/><path d="M520 40L260 320" stroke="#fff0c4" stroke-width="5" opacity=".9"/>` + cylinder(250, 340, .55, { rot: -48 }) + `<circle cx="240" cy="350" r="70" fill="${PAL.flame}" opacity=".45" filter="url(#blur12)"/>` + land('#28301e', '#181e12') + martian(140, 490, .45) + pines(0, 540, 520, 80, '#10140c', 20); },
   // ♥ 장소 · 동행
   H1() { return sky(W, H, DAWN, { sun: [400, 300, 50] }) + hills(W, 420, 30, '#8a8a62', 21) + houses(-10, 540, 430, 40, '#6a6a58', 22) + hills(W, 500, 60, '#5a6a3a', 23) + fallenTripod(260, 470, .8, '#2a2418') + crowd(40, 200, 530, .45, '#2a2418', 24, { arm: 'raise' }) + bird(120, 160, 1.4, '#3a2a1a') + bird(170, 130, 1, '#3a2a1a') + bird(330, 150, 1.2, '#3a2a1a') + ground(W, 540, '#3a4a2a'); },
   H13() { return sky(W, H, DUSK, { glow: [380, 360, 180] }) + houses(-10, 540, 500, 70, '#3a1a0c', 25, { lit: '#f7a634' }) + fire(420, 500, 60, 100, 26) + tripod(430, 500, .45, '#2a0c06').svg + man(200, 600, 2.4, PAL.ink, { hat: 'bowler', arm: 'paper', coat: 'long' }) + ground(W, 600, '#1a0c06'); },
@@ -438,4 +450,18 @@ export function titleSVG() {
   s += crowd(40, 620, 830, .75, '#0a0302', 98, { arm: 'raise' }) + crowd(1260, 1600, 836, .7, '#0a0302', 99);
   s += `<rect width="${TW}" height="${TH}" fill="url(#tv)"/><defs><radialGradient id="tv" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs>`;
   return s + '</svg>';
+}
+
+// 유화 처리를 위해 장면과 틀을 따로 내보냅니다
+export function sceneSVG(id) {
+  UID = 0; const sc = SCENES[id];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 768" width="528" height="768">${wrap(sc ? sc() : '')}</svg>`;
+}
+export function frameSVG(suit) {
+  const full = frame(suit, '');
+  // 창 영역을 투명하게: 창 그림 그룹 제거 후 배경을 마스크로 뚫음
+  return full
+    .replace(/<g clip-path="url\(#win\)">[\s\S]*?(?=\n\s*<path d="M36 156)/, '')
+    .replace('<rect width="600" height="840" rx="22" fill="url(#fr)"/>', '<mask id="hole"><rect width="600" height="840" fill="#fff"/><path d="M36 156Q36 36 300 36Q564 36 564 156V804H36Z" fill="#000"/></mask><rect width="600" height="840" rx="22" fill="url(#fr)" mask="url(#hole)"/>')
+    .replace('<rect width="600" height="840" rx="22" fill="#000" filter="url(#paper)"/>', '<rect width="600" height="840" rx="22" fill="#000" filter="url(#paper)" mask="url(#hole)"/>');
 }

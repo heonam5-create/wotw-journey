@@ -1,11 +1,11 @@
 // 사운드 매니저 — WebAudio 효과음 + 크로스페이드 배경음
 const SFX = ['flip', 'draw', 'deal', 'place', 'shuffle', 'reveal', 'turn', 'victory', 'heal', 'relic', 'potion', 'hitlight', 'hover', 'click',
-  'invalid', 'square', 'select', 'burn', 'shine', 'lose', 'jingle', 'chips', 'slide', 'sword1', 'sword2', 'grunt', 'shield', 'shield2', 'magic',
-  'clash', 'boom', 'boombig', 'laser', 'death', 'gameover', 'powerup', 'punch1', 'punch2', 'metal1', 'metal2', 'bell', 'plate', 'step1', 'step2',
-  'run', 'glitch', 'error', 'confirm', 'question', 'pluck',
-  'heatray', 'heatray2', 'zap', 'alien', 'alarm', 'tripod', 'warp', 'win2', 'lose2', 'achieve', 'laserbig', 'lowboom', 'lowboom2', 'crunch', 'crunchbig',
-  'forcefield', 'smetal1', 'smetal2', 'flame', 'slime', 'static', 'unscrew',
-  'cannon', 'bigboom', 'collapse', 'strikeC', 'clang', 'bigpunch', 'landing', 'thud'];
+  'invalid', 'square', 'select', 'burn', 'shine', 'chips', 'slide', 'sword1', 'sword2', 'grunt', 'shield', 'shield2', 'magic',
+  'clash', 'bell', 'plate', 'step1', 'step2',
+  'run', 'error', 'confirm', 'pluck',
+  'win2', 'lose2', 'achieve', 'crunchbig',
+  'unscrew',
+  'cannon', 'bigboom', 'collapse', 'strikeC', 'clang', 'bigpunch', 'landing', 'thud', 'ray'];
 const BGM = { menu: 'assets/bgm/menu.mp3', road1: 'assets/bgm/road1.mp3', road2: 'assets/bgm/road2.mp3', battle: 'assets/bgm/battle.mp3' };
 
 let ctx = null, master = null, sfxGain = null;
@@ -20,8 +20,7 @@ let primed = false;
 function prime() {
   if (primed) return; primed = true;
   if (!aA) { aA = mk(); aB = mk(); }
-  if (!amb) { amb = new Audio('assets/bgm/hive.mp3'); amb.loop = true; amb.volume = 0; }
-  for (const a of [aA, aB, amb]) { try { a.muted = true; const pr = a.play(); if (pr) pr.then(() => { if (a !== cur && a !== amb) a.pause(); a.muted = false; if (a === amb && amb.volume === 0) amb.pause(); }).catch(() => { a.muted = false; }); } catch (e) { a.muted = false; } }
+  for (const a of [aA, aB]) { try { a.muted = true; const pr = a.play(); if (pr) pr.then(() => { if (a !== cur && a !== amb) a.pause(); a.muted = false; if (a === amb && amb.volume === 0) amb.pause(); }).catch(() => { a.muted = false; }); } catch (e) { a.muted = false; } }
 }
 export const isUnlocked = () => primed;
 export function unlock() {
@@ -86,7 +85,7 @@ function fade(a, to, ms, done) {
   step();
 }
 // 전투 중 외계 벌집 앰비언스 (배경음 위에 낮게 깔림)
-export function ambience(on) {
+export function ambience(on) { return;
   if (!amb) { amb = new Audio('assets/bgm/hive.mp3'); amb.loop = true; amb.volume = 0; }
   const target = on && !prefs.mute ? prefs.bgm * 0.55 : 0;
   if (on && amb.paused) amb.play().catch(() => {});
