@@ -72,14 +72,17 @@ const myTurn = () => { const p = st && st.pending; return !!(p && isMine(p.seat)
 export function fit() {
   const road = $('#road'); if (!road || !st) return;
   const r = road.getBoundingClientRect();
-  const extra = st.encounter || ghost ? 72 : 22;
-  const byH = (r.height - extra) / 1.4, byW = (r.width - 40) / 2.15;
-  const cw = Math.max(70, Math.min(byH, byW, 210));
+  const hasE = !!(st.encounter || ghost);
+  // 카드 높이(1.4w) + 라벨 20 + (조우: 체력바 0.32w + 칩 28)
+  const byH = hasE ? (r.height - 20 - 34) / (1.4 + .32) : (r.height - 24) / 1.4;
+  const twoSlots = hasE && st.location;
+  const byW = twoSlots ? (r.width - 70) / 2.3 : (r.width - 40) / 1.3;
+  const cw = Math.max(54, Math.min(byH, byW, 220));
   document.documentElement.style.setProperty('--cwBig', Math.floor(cw) + 'px');
   const hand = $('#hand'); const n = Math.max(4, hand.querySelectorAll('.card').length);
   const hw = hand.getBoundingClientRect().width - 8;
-  const maxH = innerHeight < 700 ? 104 : 124;
-  const hcw = Math.max(66, Math.min(maxH, (hw - (n - 1) * 6) / n));
+  const maxH = innerHeight < 700 ? 96 : 118;
+  const hcw = Math.max(62, Math.min(maxH, (hw - (n - 1) * 6) / n));
   document.documentElement.style.setProperty('--cw', Math.floor(hcw) + 'px');
 }
 addEventListener('resize', () => fit());
@@ -108,7 +111,7 @@ function renderParty() {
     return `<div class="seat ${act ? 'active' : ''} ${s.alive ? '' : 'dead'} ${isMine(s.i) ? 'me' : ''}" data-seat="${s.i}">
       <div class="s-top"><div class="s-av">${esc(s.name.slice(0, 1))}</div><div class="s-id"><div class="s-name">${esc(s.name)}${isMine(s.i) ? ' (나)' : ''}</div><div class="s-kind">${kind}</div></div></div>
       ${tags ? `<div class="s-tags">${tags}</div>` : ''}
-      <div class="s-bot"><span class="s-cards">${cards}</span><span>${ic('flip')}${s.hand.length}장</span><span title="손에 든 카드로 막을 수 있는 양">${ic('shield')}${approxCover(s)}</span></div>
+      <div class="s-bot">${innerWidth >= 760 ? `<span class="s-cards">${cards}</span>` : ''}<span>${ic('flip')}${s.hand.length}장</span><span title="손에 든 카드로 막을 수 있는 양">${ic('shield')}${approxCover(s)}</span></div>
     </div>`;
   }).join('');
 }
@@ -151,8 +154,7 @@ function renderRoad() {
   $('#vsMark').classList.toggle('hidden', !e && innerWidth < 760);
   if (!e) { body.innerHTML = '<div class="slot-empty">길은 고요합니다…<br>지금은.</div>'; return; }
   const shown = ghost ? e.rem : (uiHP ?? e.rem), amt = Math.max(0, e.atk - e.shelter);
-  const fierce = rankOf(e.card) === 1 ? 'fm' : rankOf(e.card) >= 11 ? 'titan' : '';
-  body.innerHTML = `<div class="enemy-wrap">${ghost ? '' : `<div class="battlefire ${fierce}"><i></i><i></i><i></i><i></i><i></i></div>`}${cardHTML(e.card, { cls: 'big ' + (ghost ? '' : 'menace') })}
+  body.innerHTML = `<div class="enemy-wrap">${cardHTML(e.card, { cls: 'big ' + (ghost ? '' : 'menace') })}
     ${hpBar(shown, e.hp)}
     <div class="enemy-stats"><span class="chip atk">${ic('fire')} 공격 ${amt}${e.shelter ? ` (−${e.shelter})` : ''}</span>${e.noCounter ? `<span class="chip good">${ic('eye')} 숨는 중</span>` : `<span class="chip">${e.round}라운드</span>`}</div></div>`;
 }
@@ -177,7 +179,7 @@ function renderPrompt() {
   switch (p && p.type) {
     case 'flip':
       t = mine ? `${W}님이 대장입니다. 다음 길 카드를 뒤집으세요!` : `${W}님이 다음 길 카드를 뒤집습니다…`;
-      sub = `남은 길 ${st.journey.length}장 · ♥ 장소가 나오면 쉬고, ♠ 화성인이 나오면 싸워요`;
+      sub = `남은 길 ${st.journey.length}장 · ♥ 장소면 쉬고, ♠ 화성인이면 싸워요`;
       if (mine) acts = btn('길 카드 뒤집기', { type: 'flip' }, 'primary big pulse', '', false, 'flip');
       break;
     case 'refuge': {
@@ -195,21 +197,21 @@ function renderPrompt() {
     }
     case 'battle': {
       const front = st.seats[e.front], amt = Math.max(0, e.atk - e.shelter);
-      t = mine ? `${W}님, 대장으로서 결정하세요. 싸울까요, 숨을까요, 도망칠까요?` : `${W}님(대장)이 결정하는 중…`;
-      sub = e.noCounter ? '숨기 성공! 이번 라운드는 화성인이 공격하지 못해요 — 공격할 기회!' : `이번 공격 차례: ${front.name} · 화성인이 살아남으면 모두 각자 ${amt}만큼 막아야 해요`;
+      t = mine ? `${W}님(대장), 어떻게 할까요?` : `${W}님(대장)이 결정하는 중…`;
+      sub = e.noCounter ? '숨기 성공! 이번엔 화성인이 공격하지 못해요 — 공격할 기회!' : `화성인이 살아남으면 모두 각자 ${amt}씩 막아야 해요`;
       if (mine) {
         const ch = Math.round(hideChance(st) * 100);
         const hideWhy = rankOf(e.card) === 1 ? '전투 기계에게선 못 숨어요' : curateAboard(st) ? '부목사 때문에 들켜요' : !e.hideAvailable ? '싸움 시작 전에만 가능' : st.seats[st.lead].hand.length >= limit(st) ? '손이 가득 찼어요' : `${e.threshold}보다 작은 카드면 성공 · 약 ${ch}%`;
-        acts = btn('싸운다', { type: 'fight' }, 'danger big', `${front.name}님이 공격`, false, 'swords')
-          + btn('숨는다', { type: 'hide' }, 'blue big', hideWhy, !canHide(st), 'eye')
-          + btn('도망친다', { type: 'flee' }, 'big', canFlee(st) ? '모두 카드 1장씩 잃음' : curateAboard(st) ? '부목사 때문에 불가' : !st.journey.length ? '마지막 화성인은 싸워야 해요' : '버릴 카드가 없어요', !canFlee(st), 'run');
-        if (curateAboard(st)) acts += btn('부목사를 미끼로', { type: 'sacrifice' }, 'ghost big', canSacrifice(st) ? '모두 1장 + 한 명 1장 더' : '지금은 불가', !canSacrifice(st), 'cross');
+        acts = btn('싸운다', { type: 'fight' }, 'danger choice', `${front.name} 공격`, false, 'swords')
+          + btn('숨는다', { type: 'hide' }, 'blue choice', canHide(st) ? `성공 약 ${ch}%` : hideWhy, !canHide(st), 'eye')
+          + btn('도망친다', { type: 'flee' }, 'choice', canFlee(st) ? '모두 1장씩 잃음' : curateAboard(st) ? '부목사 때문에 불가' : !st.journey.length ? '마지막 화성인' : '버릴 카드 없음', !canFlee(st), 'run');
+        if (curateAboard(st)) acts += btn('부목사를 미끼로', { type: 'sacrifice' }, 'ghost choice', canSacrifice(st) ? '모두 1장 + 1명 1장 더' : '지금은 불가', !canSacrifice(st), 'cross');
       }
       break;
     }
     case 'strike': {
       t = mine ? `${W}님 공격 차례! 낼 카드를 고르세요` : `${W}님이 공격을 준비합니다…`;
-      sub = `화성인 남은 체력 ${e.rem} · 피해가 딱 ${e.rem}이면 처치 + 방패 획득 · ♦ 카드는 숫자×2`;
+      sub = `남은 체력 ${e.rem} · 피해가 딱 ${e.rem}이면 처치 + 방패`;
       if (mine) {
         const c = sel.cards[0];
         if (!who.hand.some(canStrikeWith)) acts = btn('낼 카드가 없어요 — 넘기기', { type: 'pass' }, 'ghost', '', false, 'next');
@@ -233,7 +235,7 @@ function renderPrompt() {
     case 'cover': {
       const tot = coverTotal();
       t = mine ? `${p.why === 'ambush' ? '기습 공격!' : '화성인의 공격!'} ${W}님은 ${p.need}만큼 막아야 해요` : `${W}님이 ${p.need}의 공격을 막는 중…`;
-      sub = mine ? '버릴 카드를 골라 합계를 맞추세요 (J·Q·K는 10, A는 1). 남는 숫자는 사라져요. 못 막으면 쓰러집니다!' : '';
+      sub = mine ? '버릴 카드를 골라 합계를 맞추세요 (J·Q·K=10, A=1). 못 막으면 쓰러져요!' : '';
       if (mine) {
         acts = `<span class="sumbox ${tot >= p.need ? 'okk' : ''}">${ic('shield')} ${tot} / ${p.need}</span>`;
         st.wreckage.forEach(w => { acts += `<button class="btn small ${sel.wreck.includes(w) ? 'primary' : ''}" data-wreck="${w}">${ic('shield')} 방패 ${wreckValue(w)}</button>`; });
@@ -267,8 +269,8 @@ function coverTotal() { return sel.cards.reduce((a, c) => a + coverValue(c), 0) 
 // ───────── 손패 ─────────
 function renderHand() {
   const v = viewSeat(), s = st.seats[v], p = st.pending;
-  $('#handTitle').textContent = `${s.name}님의 카드`;
-  $('#handInfo').textContent = `${s.hand.length} / ${limit(st)}장${s.alive ? '' : ' · 쓰러짐'} · 길게 누르면 설명`;
+  $('#handTitle').textContent = innerWidth >= 760 ? `${s.name}님의 카드` : '내 카드';
+  $('#handInfo').textContent = `${s.hand.length}/${limit(st)}장${s.alive ? '' : ' · 쓰러짐'}${innerWidth >= 760 ? ' · 카드를 길게 누르면 설명' : ''}`;
   const mine = p && p.seat === v && isMine(v) && !st.result, e = st.encounter;
   if (!s.hand.length) { $('#hand').innerHTML = `<div class="hand-empty">${s.alive ? '들고 있는 카드가 없습니다' : '쓰러진 여행자의 카드는 길가에 흩어졌습니다'}</div>`; return; }
   $('#hand').innerHTML = s.hand.map(c => {
@@ -418,47 +420,57 @@ function vignette(color = '') { const v = $('#vignette'); v.className = ''; void
 function banner(text, cls = '', small = '') { $('#banner').innerHTML = `<div class="bn ${cls}">${text}${small ? `<small>${small}</small>` : ''}</div>`; }
 function fxSprite(name, x, y, size, cls, color, rot = Math.random() * 360) {
   const im = document.createElement('img'); im.src = `assets/fx/${name}.png`; im.className = 'fx ' + cls;
-  im.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--r:${rot}deg;filter:drop-shadow(0 0 8px ${color}) drop-shadow(0 0 16px ${color})`;
+  im.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--r:${rot}deg;filter:drop-shadow(0 0 6px ${color})`;
   $('#fxLayer').appendChild(im); setTimeout(() => im.remove(), 850);
+}
+// 불티: 작은 불씨가 위로 흩날림
+function embers(x, y, n = 16, color = '#ffb15a', spread = 60) {
+  for (let k = 0; k < n; k++) {
+    const d = document.createElement('div'); d.className = 'ember';
+    const dx = (Math.random() - .5) * spread * 2, dy = -40 - Math.random() * 90, sz = 2 + Math.random() * 4;
+    d.style.cssText = `left:${x + (Math.random() - .5) * spread}px;top:${y + (Math.random() - .5) * 20}px;width:${sz}px;height:${sz}px;background:${color};box-shadow:0 0 6px ${color};--dx:${dx}px;--dy:${dy}px;animation-delay:${k * 18}ms`;
+    $('#fxLayer').appendChild(d); setTimeout(() => d.remove(), 1300);
+  }
 }
 function particles(x, y, color, n = 18) {
   for (let k = 0; k < n; k++) {
-    const d = document.createElement('div'); d.className = 'particle'; const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 90;
-    d.style.cssText = `left:${x}px;top:${y}px;background:${color};box-shadow:0 0 8px ${color};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px`;
+    const d = document.createElement('div'); d.className = 'particle'; const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 70;
+    d.style.cssText = `left:${x}px;top:${y}px;background:${color};box-shadow:0 0 6px ${color};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px`;
     $('#fxLayer').appendChild(d); setTimeout(() => d.remove(), 900);
   }
 }
 function dmgNum(x, y, text, cls = '') { const d = document.createElement('div'); d.className = 'dmgnum ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1150); }
-function floatOn(el, text, color) { if (!el) return; const r = rectOf(el); const d = document.createElement('div'); d.className = 'float-num'; d.style.cssText = `left:${r.left + r.width / 2 - 20}px;top:${r.top}px;color:${color}`; d.textContent = text; document.body.appendChild(d); setTimeout(() => d.remove(), 1150); }
+// 좌석 안에 작은 표시 (밖으로 튀어나오지 않음)
+function seatTag(i, text, kind) {
+  const el = seatEl(i); if (!el) return;
+  el.classList.remove('flash-red', 'flash-blue'); void el.offsetWidth; el.classList.add(kind === 'hit' ? 'flash-red' : 'flash-blue');
+  const t = document.createElement('span'); t.className = 'stag ' + kind; t.textContent = text; el.appendChild(t);
+  setTimeout(() => { t.remove(); el.classList.remove('flash-red', 'flash-blue'); }, 1300);
+}
 function pulseEl(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 async function fly(id, fromEl, toEl, ms = 420, back = false) {
-  const a = rectOf(fromEl), b = rectOf(toEl), w = 80;
+  const a = rectOf(fromEl), b = rectOf(toEl), w = 76;
   const d = document.createElement('div'); d.className = 'flycard';
   d.innerHTML = back ? cardHTML(null, { back: 'stock' }) : cardHTML(id, { noAbil: true });
   d.firstChild.style.setProperty('--cw', w + 'px');
   d.style.left = (a.left + a.width / 2 - w / 2) + 'px'; d.style.top = (a.top + a.height / 2 - w * .7) + 'px';
   document.body.appendChild(d); await wait(16);
   d.style.transition = `transform ${ms}ms cubic-bezier(.4,.1,.3,1),opacity ${ms}ms`;
-  d.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) rotate(${(Math.random() - .5) * 30}deg)`;
+  d.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) rotate(${(Math.random() - .5) * 20}deg) scale(.9)`;
   await wait(ms); d.remove();
 }
 function chatBubble(seat, text) { const el = seatEl(seat); if (!el) return; const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text; el.appendChild(b); setTimeout(() => b.remove(), 2700); }
-function flameAt(x, y, scale = 1, dur = 1100, delay = 0) {
-  const f = document.createElement('div'); f.className = 'flame';
-  f.style.cssText = `left:${x - 48}px;top:${y - 170 * scale}px;transform:scale(${scale});transform-origin:50% 100%;animation-duration:.85s,.35s;animation-delay:${delay}ms,${delay + dur - 350}ms`;
-  $('#fxLayer').appendChild(f); setTimeout(() => f.remove(), dur + delay + 50);
-}
-function burnCard(el, n = 5, dur = 1200) {
-  if (!el) return; const r = rectOf(el), sc = Math.max(.35, Math.min(1.2, r.width / 150));
-  for (let k = 0; k < n; k++) flameAt(r.left + r.width * (.15 + .7 * k / Math.max(1, n - 1)), r.bottom - r.height * .05, (.75 + Math.random() * .5) * sc, dur, k * 60);
-}
-function beam(fromEl, toEl, color = '255,140,40') {
-  const a = center(fromEl), b = center(toEl), dx = b.x - a.x, dy = b.y - a.y;
+// 열선: 화성인의 눈에서 가늘고 선명한 광선
+function beam(fromEl, toEl) {
+  const fr = rectOf(fromEl); const a = { x: fr.left + fr.width * .6, y: fr.top + fr.height * .28 }, b = center(toEl);
+  const dx = b.x - a.x, dy = b.y - a.y;
   const d = document.createElement('div'); d.className = 'beam';
-  d.style.cssText = `left:${a.x}px;top:${a.y}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg);--c:${color}`;
-  $('#fxLayer').appendChild(d); setTimeout(() => d.remove(), 650);
+  d.style.cssText = `left:${a.x}px;top:${a.y}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
+  $('#fxLayer').appendChild(d); setTimeout(() => d.remove(), 520);
+  const hit = document.createElement('div'); hit.className = 'beamhit'; hit.style.cssText = `left:${b.x}px;top:${b.y}px`;
+  setTimeout(() => { $('#fxLayer').appendChild(hit); setTimeout(() => hit.remove(), 500); }, 140);
 }
-function dome(el, color = '#8fc0ee') { if (!el) return; const c = center(el), r = rectOf(el); fxSprite('circle_01', c.x, c.y, Math.max(r.width, r.height) * 1.25, 'dome', color, 0); }
+function eyeGlow(el) { if (!el) return; const r = rectOf(el); const g = document.createElement('div'); g.className = 'eyeglow'; g.style.cssText = `left:${r.left + r.width * .6}px;top:${r.top + r.height * .28}px`; $('#fxLayer').appendChild(g); setTimeout(() => g.remove(), 700); }
 async function hitstop(ms = 90) { document.body.classList.add('hitstop'); await wait(ms); document.body.classList.remove('hitstop'); }
 
 async function play(e) {
@@ -470,12 +482,12 @@ async function play(e) {
       const el = e.kind === 'martian' ? enemyEl() : document.querySelector('#slotLocation .card');
       if (e.kind === 'martian') {
         const big = rankOf(e.card) === 1, titan = rankOf(e.card) >= 11;
-        playBgm('battle'); ambience(true); pulseEl(el, 'land'); sfx('warp', { vol: .55 });
+        playBgm('battle'); ambience(true); pulseEl(el, 'land'); sfx('warp', { vol: .45 });
         await wait(330);
-        sfx(big ? 'boombig' : 'lowboom', { vol: big ? 1 : .8 }); sfx('metal1', { vol: .6 }); shake(big || titan); vignette();
-        if (el) { const c = center(el), r = rectOf(el); fxSprite('circle_01', c.x, r.bottom, r.width * 2.2, 'ring', '#ff7a3a', 0); particles(c.x, r.bottom - 10, '#d9a070', 22); }
-        await wait(120); sfx(big || titan ? 'tripod' : 'alien', { vol: .75 });
-        if (big) { sfx('alarm', { vol: .5, delay: 300 }); burnCard(el, 6, 1600); banner('전투 기계!', '', '숨을 수 없다 — 싸우거나 도망쳐라'); }
+        sfx(big ? 'bigboom' : 'landing', { vol: big ? .9 : .8 }); shake(big || titan); vignette();
+        if (el) { const c = center(el), r = rectOf(el); fxSprite('circle_01', c.x, r.bottom, r.width * 1.8, 'ring', '#ffb070', 0); embers(c.x, r.bottom - 6, big ? 26 : 14, '#e8a060', r.width * .5); }
+        await wait(140); sfx(big || titan ? 'tripod' : 'alien', { vol: .6 });
+        if (big) banner('전투 기계!', '', '숨을 수 없다 — 싸우거나 도망쳐라');
         else banner(card(e.card).name, '', `${titan ? '거대 기계 · ' : ''}체력 ${e.hp} · 공격 ${e.atk}`);
         await wait(big ? 1300 : 900);
       } else {
@@ -487,29 +499,28 @@ async function play(e) {
     case 'forage': sfx('draw'); await fly(e.card, $('#pileStock'), srcEl(e.seat), 380, !isMine(e.seat)); break;
     case 'recover': sfx('slide'); await fly(e.card, $('#pileWayside'), $('#pileStock'), 380); break;
     case 'pass': sfx('pluck', { vol: .5 }); await wait(150); break;
-    case 'fight': sfx('clash', { vol: .8 }); banner('싸운다!'); await wait(600); break;
-    case 'hideOk': sfx('static', { vol: .3 }); sfx('step1'); await wait(160); sfx('step2'); if (E) E.classList.add('hidden-fog'); vignette('blue'); banner('들키지 않았다', 'blue', `다시 숨으려면 ${e.threshold}보다 작아야 해요`); await fly(e.card, $('#pileStock'), srcEl(e.seat), 420); await wait(450); if (E) E.classList.remove('hidden-fog'); break;
-    case 'hideFail': sfx('alien', { vol: .7 }); await wait(250); sfx('zap'); if (E) beam(E, seatEl(st.lead)); sfx('punch2', { delay: 120 }); shake(); vignette(); banner('들켰다 — 기습!', '', '공격 차례인 사람이 바로 공격받아요'); await wait(900); break;
+    case 'fight': sfx('clash', { vol: .7 }); banner('싸운다!'); await wait(600); break;
+    case 'hideOk': sfx('step1'); await wait(160); sfx('step2'); if (E) E.classList.add('hidden-fog'); vignette('blue'); banner('들키지 않았다', 'blue', `다시 숨으려면 ${e.threshold}보다 작아야 해요`); await fly(e.card, $('#pileStock'), srcEl(e.seat), 420); await wait(450); if (E) E.classList.remove('hidden-fog'); break;
+    case 'hideFail': sfx('alien', { vol: .6 }); await wait(250); eyeGlow(E); sfx('heatray', { vol: .8 }); if (E) beam(E, seatEl(st.lead)); await wait(150); sfx('bigpunch', { vol: .8 }); shake(); vignette(); banner('들켰다 — 기습!', '', '공격 차례인 사람이 바로 공격받아요'); await wait(900); break;
     case 'strike': {
       const d = suitOf(e.card) === 'D', thunder = e.card === 'D1';
-      sfx('slide', { vol: .6 });
-      await fly(e.card, srcEl(e.seat), E || $('#slotEnemy'), 360);
+      sfx('slide', { vol: .5 });
+      await fly(e.card, srcEl(e.seat), E || $('#slotEnemy'), 340);
       const c = center(E), st0 = st.encounter || ghost;
       const direct = st0 && uiHP === e.dmg, kill = st0 && e.dmg > uiHP;
-      if (e.dmg >= 16 || direct || kill) await hitstop(direct ? 160 : 90);
-      if (thunder) { sfx('laserbig'); await wait(120); sfx('boombig'); sfx('lowboom2', { delay: 60 }); }
-      else if (d) { sfx('lowboom', { vol: .85 }); sfx('boom', { vol: .7 }); sfx('smetal1', { vol: .7, delay: 40 }); flameAt(c.x - 30, c.y + 40, .9, 900); flameAt(c.x + 30, c.y + 50, .7, 800, 80); }
-      else { sfx(Math.random() < .5 ? 'sword1' : 'sword2'); sfx('smetal2', { vol: .7, delay: 30 }); }
-      if (e.dmg >= 16) sfx('punch2', { delay: 60 });
-      fxSprite(d ? 'spark_01' : 'slash_01', c.x, c.y, 260, d ? 'spark' : 'slash', d ? '#ff8a3a' : '#ffd77a');
-      fxSprite(d ? 'circle_01' : 'slash_03', c.x, c.y, 200, d ? 'ring' : 'slash', d ? '#ff5a1a' : '#fff1c8');
-      particles(c.x, c.y, d ? '#ffb15a' : '#fff1c8', d ? 26 : 16);
+      if (e.dmg >= 16 || direct || kill) await hitstop(direct ? 140 : 80);
+      if (thunder) { sfx('bigboom'); sfx('cannon', { delay: 120, vol: .7 }); }
+      else if (d) { sfx('cannon', { vol: .9 }); sfx('clang', { vol: .5, delay: 40 }); embers(c.x, c.y + 20, 14, '#ffb15a', 50); }
+      else { sfx(Math.random() < .5 ? 'sword1' : 'sword2', { vol: .9 }); sfx('strikeC', { vol: .6, delay: 20 }); }
+      if (e.dmg >= 16) sfx('bigpunch', { delay: 50, vol: .7 });
+      fxSprite(d ? 'spark_01' : 'slash_01', c.x, c.y, 200, d ? 'spark' : 'slash', d ? '#ffa050' : '#fff0c0');
+      particles(c.x, c.y, d ? '#ffc070' : '#fff1c8', d ? 18 : 12);
       pulseEl(E, 'hit'); shake(e.dmg >= 16 || thunder);
       dmgNum(c.x, c.y, '-' + e.dmg, direct ? 'direct' : '');
       uiHP = Math.max(0, (uiHP ?? 0) - e.dmg); updateHP();
-      if (rankOf(e.card) === 12) { await wait(200); sfx('forcefield'); sfx('heal', { vol: .6 }); vignette('blue'); alive(st).forEach(s => dome(seatEl(s.i))); banner('보호막', 'blue', '이번 화성인 공격 −5'); }
-      if (thunder) { await wait(200); alive(st).forEach(s => dome(seatEl(s.i), '#ffd77a')); banner('썬더 차일드!', 'gold', '20 피해 · 화성인 공격 −10'); }
-      await wait(650);
+      if (rankOf(e.card) === 12) { await wait(200); sfx('forcefield', { vol: .6 }); vignette('blue'); alive(st).forEach(s => seatTag(s.i, '보호막', 'guard')); banner('보호막', 'blue', '이번 화성인 공격 −5'); }
+      if (thunder) { await wait(200); alive(st).forEach(s => seatTag(s.i, '보호 −10', 'guard')); banner('썬더 차일드!', 'gold', '20 피해 · 화성인 공격 −10'); }
+      await wait(600);
       break;
     }
     case 'retrieve': sfx('draw'); await fly(e.card, $('#pileWayside'), srcEl(e.seat), 380); break;
@@ -518,43 +529,47 @@ async function play(e) {
     case 'hp': uiHP = e.rem; updateHP(); break;
     case 'defeat': {
       const c = center(E);
-      sfx('crunchbig'); sfx('death', { delay: 120, vol: .7 }); sfx('flame', { vol: .5, delay: 150 });
-      particles(c.x, c.y, '#ff6a3a', 34); fxSprite('circle_01', c.x, c.y, 340, 'ring', '#ffb15a');
-      burnCard(E, 6, 1300); await wait(250); pulseEl(E, 'dying');
-      if (e.direct) { await wait(250); sfx('bell'); sfx('reveal', { delay: 120 }); vignette('gold'); banner('딱 맞춤!', 'gold', `${card(e.card).name} 처치 · 방패 ${wreckValue(e.card)} 획득`); }
+      sfx('collapse', { vol: .9 });
+      particles(c.x, c.y, '#ffb070', 24); fxSprite('circle_01', c.x, c.y, 260, 'ring', '#ffc080');
+      embers(c.x, c.y + 30, 24, '#ff9a40', 70);
+      await wait(150); pulseEl(E, 'dying');
+      if (e.direct) { await wait(250); sfx('bell', { vol: .8 }); sfx('reveal', { delay: 120 }); vignette('gold'); banner('딱 맞춤!', 'gold', `${card(e.card).name} 처치 · 방패 ${wreckValue(e.card)} 획득`); }
       else banner('처치!', '', card(e.card).name);
       await wait(1100); playBgm('road'); ambience(false);
       break;
     }
     case 'noCounter': await wait(200); break;
     case 'counter': {
-      pulseEl(E, 'lunge'); sfx(e.amt >= 12 ? 'heatray2' : 'heatray', { vol: .85 }); await wait(160);
-      for (const s of alive(st)) beam(E, seatEl(s.i));
-      await wait(140); sfx('flame', { vol: .45 }); sfx('lowboom2', { vol: .6 }); shake(e.amt >= 12); vignette();
+      pulseEl(E, 'lunge'); eyeGlow(E); await wait(120);
+      sfx(e.amt >= 12 ? 'heatray2' : 'heatray', { vol: .8 });
+      const targets = alive(st);
+      targets.forEach((s, k) => setTimeout(() => beam(E, seatEl(s.i)), k * 70));
+      await wait(200 + targets.length * 70);
+      sfx('bigpunch', { vol: .6 }); shake(e.amt >= 12); vignette();
+      targets.forEach(s => seatTag(s.i, `공격 ${e.amt}`, 'hit'));
       banner(`열선 공격 ${e.amt}!`, '', '모두 각자 막아야 해요');
-      for (const s of alive(st)) { const el = seatEl(s.i), c = center(el), r = rectOf(el); fxSprite('spark_03', c.x, c.y, 140, 'spark', '#ff3a1a'); flameAt(c.x, r.bottom, .55, 900); pulseEl(el, 'hurt'); }
       await wait(800); break;
     }
-    case 'cover': sfx(e.wreck && e.wreck.length ? 'plate' : 'shield', { vol: .9 }); sfx('forcefield', { vol: .45 }); dome(seatEl(e.seat)); pulseEl(seatEl(e.seat), 'shielded'); floatOn(seatEl(e.seat), '막음 ' + e.need, '#9fd0ff'); await wait(420); break;
-    case 'fall': sfx('grunt'); sfx('flame', { vol: .6 }); sfx('gameover', { delay: 250, vol: .7 }); burnCard(seatEl(e.seat), 4, 1400); pulseEl(seatEl(e.seat), 'hurt'); vignette(); shake(true); banner(`${st.seats[e.seat].name} 쓰러짐`, '', '카드가 길가에 흩어졌다'); await wait(1300); break;
+    case 'cover': sfx(e.wreck && e.wreck.length ? 'plate' : 'shield', { vol: .8 }); seatTag(e.seat, `막음 ${e.need}`, 'guard'); await wait(420); break;
+    case 'fall': sfx('grunt'); sfx('thud', { delay: 200, vol: .8 }); seatTag(e.seat, '쓰러짐', 'hit'); vignette(); shake(true); banner(`${st.seats[e.seat].name} 쓰러짐`, '', '카드가 길가에 흩어졌다'); await wait(1300); break;
     case 'round': { const f = st.seats[e.front]; if (f) toast(`${e.round}라운드 — 공격 차례: ${f.name}`); await wait(250); break; }
     case 'fleeStart': sfx('run'); banner('도망쳐라!', 'blue', '모두 카드 1장씩 버립니다'); await wait(700); break;
     case 'discard': sfx('place'); if (e.card) await fly(e.card, srcEl(e.seat), $('#pileWayside'), 300); break;
     case 'fled': sfx('run'); sfx('step2', { delay: 150 }); pulseEl(E, 'fleeaway'); banner('탈출!', 'blue', '화성인은 앞으로 갈 길 어딘가에 숨었다'); await wait(950); playBgm('road'); ambience(false); break;
     case 'sacrificeStart': sfx('question'); await wait(300); break;
     case 'curateTaken': sfx('burn'); sfx('grunt', { delay: 200, rate: 1.2 }); banner('부목사가 끌려갔다', '', '“우리가 무슨 죄를 지었단 말입니까?”'); pulseEl(E, 'fleeaway'); await wait(1200); playBgm('road'); ambience(false); break;
-    case 'companionJoin': sfx('relic'); sfx('powerup', { delay: 200, vol: .6 }); vignette('gold'); banner(`${card(e.card).name} 합류`, 'gold', card(e.card).ability); await wait(1300); break;
+    case 'companionJoin': sfx('relic'); sfx('shine', { delay: 200, vol: .6 }); vignette('gold'); banner(`${card(e.card).name} 합류`, 'gold', card(e.card).ability); await wait(1300); break;
     case 'companionLeave': sfx('burn'); banner(`${card(e.card).name}이(가) 떠났다`); await wait(900); break;
-    case 'bacteria': { const c = center(E); sfx('slime'); sfx('potion', { delay: 100 }); sfx('magic', { delay: 250 }); pulseEl(E, 'sick'); vignette('green'); particles(c.x, c.y, '#7dff6a', 34); banner('지구의 박테리아!', 'green', `체력 ${e.before} → ${e.after}`); uiHP = e.after; updateHP(); await wait(1100); break; }
+    case 'bacteria': { const c = center(E); sfx('slime'); sfx('potion', { delay: 100 }); pulseEl(E, 'sick'); vignette('green'); particles(c.x, c.y, '#8aff7a', 22); banner('지구의 박테리아!', 'green', `체력 ${e.before} → ${e.after}`); uiHP = e.after; updateHP(); await wait(1100); break; }
     case 'chopper': sfx('sword1'); sfx('burn', { delay: 200 }); banner('칼날을 돌렸다', '', '부목사가 떠났습니다'); await wait(1100); break;
-    case 'chronicle': { const b = CHRONICLE.find(x => x.id === e.beat); sfx('shine'); sfx('achieve', { delay: 100, vol: .7 }); toast(`이야기 업적 「${b.name}」 +2점`); await wait(500); break; }
+    case 'chronicle': { const b = CHRONICLE.find(x => x.id === e.beat); sfx('shine'); sfx('achieve', { delay: 100, vol: .6 }); toast(`이야기 업적 「${b.name}」 +2점`); await wait(500); break; }
     case 'tap': sfx('shine'); await wait(200); break;
     case 'turn': if (isMine(e.lead) && st.pending && st.pending.type === 'flip') sfx('turn', { vol: .8 }); await wait(150); break;
     case 'chat': chatBubble(e.seat, e.text); sfx('pluck', { vol: .6 }); break;
     case 'gameOver':
       ambience(false);
-      if (e.win) { sfx('win2'); sfx('victory', { delay: 300, vol: .7 }); vignette('gold'); banner('프림로즈 힐', 'gold', '화성인의 몰락을 지켜보았다'); }
-      else { sfx('lose2'); sfx('lose', { delay: 300, vol: .6 }); vignette(); banner('여정의 끝', '', '모든 여행자가 쓰러졌다'); }
+      if (e.win) { sfx('win2'); sfx('victory', { delay: 300, vol: .6 }); vignette('gold'); banner('프림로즈 힐', 'gold', '화성인의 몰락을 지켜보았다'); }
+      else { sfx('lose2'); vignette(); banner('여정의 끝', '', '모든 여행자가 쓰러졌다'); }
       playBgm('menu'); await wait(1800); showResult(); break;
   }
 }

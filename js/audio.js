@@ -4,7 +4,8 @@ const SFX = ['flip', 'draw', 'deal', 'place', 'shuffle', 'reveal', 'turn', 'vict
   'clash', 'boom', 'boombig', 'laser', 'death', 'gameover', 'powerup', 'punch1', 'punch2', 'metal1', 'metal2', 'bell', 'plate', 'step1', 'step2',
   'run', 'glitch', 'error', 'confirm', 'question', 'pluck',
   'heatray', 'heatray2', 'zap', 'alien', 'alarm', 'tripod', 'warp', 'win2', 'lose2', 'achieve', 'laserbig', 'lowboom', 'lowboom2', 'crunch', 'crunchbig',
-  'forcefield', 'smetal1', 'smetal2', 'flame', 'slime', 'static', 'unscrew'];
+  'forcefield', 'smetal1', 'smetal2', 'flame', 'slime', 'static', 'unscrew',
+  'cannon', 'bigboom', 'collapse', 'strikeC', 'clang', 'bigpunch', 'landing', 'thud'];
 const BGM = { menu: 'assets/bgm/menu.mp3', road1: 'assets/bgm/road1.mp3', road2: 'assets/bgm/road2.mp3', battle: 'assets/bgm/battle.mp3' };
 
 let ctx = null, master = null, sfxGain = null;
