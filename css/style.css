@@ -481,3 +481,13 @@ body.hitstop #game{filter:brightness(1.35) contrast(1.1)}
   .seat{min-height:0}
 }
 .target-hint{top:auto;bottom:22%;transform:translate(-50%,0)}
+
+/* v6: 버튼 글씨 한 줄 고정 · 업적 표시 겹침 방지 */
+.btn{white-space:nowrap;min-width:0}
+.btn .lbl{white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;line-height:1.2}
+.btn .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.btn svg{flex:0 0 auto}
+@media (max-width:520px){.prompt-actions .btn,.free-actions .btn{font-size:12.5px;padding-left:8px;padding-right:8px;gap:4px}.btn .sub{font-size:10px}}
+.card .tapmark{bottom:auto;top:4px;left:auto;right:4px;transform:none;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(60,40,12,.85)}
+#turnInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.seat .nm,.seat .name,.pile .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

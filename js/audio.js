@@ -5,7 +5,8 @@ const SFX = ['flip', 'draw', 'deal', 'place', 'shuffle', 'reveal', 'turn', 'vict
   'run', 'error', 'confirm', 'pluck',
   'win2', 'lose2', 'achieve', 'crunchbig',
   'unscrew',
-  'cannon', 'bigboom', 'collapse', 'clang', 'bigpunch', 'landing', 'thud', 'ray'];
+  'cannon', 'bigboom', 'collapse', 'clang', 'bigpunch', 'landing', 'thud', 'ray',
+  'phit1', 'phit2', 'phit3', 'mhit', 'mdie', 'laser'];
 const BGM = { menu: 'assets/bgm/menu.mp3', road1: 'assets/bgm/road1.mp3', road2: 'assets/bgm/road2.mp3', battle: 'assets/bgm/battle.mp3' };
 
 let ctx = null, master = null, sfxGain = null;

@@ -31,7 +31,7 @@ export function cardHTML(id, o = {}) {
     ${face || ace ? '<div class="shine"></div>' : ''}
     <div class="medal"><b>${rankLabel(r)}</b><i>${SUITS[s]}</i></div>${stats && !o.badge ? `<div class="stats">${stats}</div>` : ''}
     <div class="plate"><div class="ttl ${c.name.length > 6 ? 'long' : ''}">${c.name}</div></div>
-    ${o.badge ? `<div class="badge ${o.badgeCls || ''}">${o.badge}</div>` : ''}${o.tapped ? '<div class="tapmark">업적 사용</div>' : ''}
+    ${o.badge ? `<div class="badge ${o.badgeCls || ''}">${o.badge}</div>` : ''}${o.tapped ? '<div class="tapmark">사용</div>' : ''}
   </div>`;
 }
 
@@ -107,7 +107,7 @@ export function render() {
 }
 function renderTop() {
   const lead = st.seats[st.lead];
-  $('#turnInfo').textContent = `${st.turn}번째 차례 · 대장 ${lead ? lead.name : ''} · 1인당 최대 ${limit(st)}장`;
+  $('#turnInfo').textContent = `${st.turn}번째 차례 · 대장 ${lead ? lead.name : ''}`; $('#turnInfo').title = `손패 최대 ${limit(st)}장`;
 }
 function approxCover(s) { const v = s.hand.reduce((a, c) => a + coverValue(c), 0); return v ? '약 ' + Math.max(5, Math.round(v / 5) * 5) : '없음'; }
 function renderParty() {
@@ -196,7 +196,7 @@ function renderPrompt() {
       if (mine) {
         const full = who.hand.length >= limit(st);
         acts = btn('보급품 받기', { type: 'forage' }, 'primary', full ? '손이 가득 찼어요' : !st.stockpile.length ? '보급품이 없어요' : '카드 1장 얻기', full || !st.stockpile.length, 'crate')
-          + btn('버린 카드 되살리기', { ui: 'recover' }, 'green', st.wayside.length ? '보급품 맨 아래로' : '버린 카드 없음', !st.wayside.length, 'recycle')
+          + btn('카드 되살리기', { ui: 'recover' }, 'green', st.wayside.length ? '보급품 맨 아래로' : '버린 카드 없음', !st.wayside.length, 'recycle')
           + btn('다음 사람', { type: 'pass' }, '', '이번엔 안 해요', false, 'next')
           + btn('쉼터 떠나기', { type: 'endRefuge' }, 'ghost', '남은 행동 버림', false, 'door');
       }
@@ -221,7 +221,7 @@ function renderPrompt() {
       sub = `남은 체력 ${e.rem} · 피해가 딱 ${e.rem}이면 처치 + 방패`;
       if (mine) {
         const c = sel.cards[0];
-        if (!who.hand.some(canStrikeWith)) acts = btn('낼 카드가 없어요 — 넘기기', { type: 'pass' }, 'ghost', '', false, 'next');
+        if (!who.hand.some(canStrikeWith)) acts = btn('넘기기', { type: 'pass' }, 'ghost', '낼 카드 없음', false, 'next');
         else if (!c) acts = `<div class="legend"><span><b class="g">금색 테두리</b> = 딱 맞춤(방패 획득)</span><span><b class="r">붉은 테두리</b> = 처치 가능</span></div>` + btn('추천 카드 고르기', { ui: 'suggestStrike' }, 'small', '', false, 'lantern');
         else {
           const r = rankOf(c);
@@ -238,7 +238,7 @@ function renderPrompt() {
     }
     case 'retrieve':
       t = mine ? `되찾기: 버린 카드 중 ${SUITS[p.suit]} 1장을 다시 가져오세요` : `${W}님이 버린 카드를 되찾는 중…`;
-      if (mine) acts = btn('버린 카드에서 고르기', { ui: 'retrieve' }, 'primary', '', false, 'recycle') + btn('안 가져오기', { type: 'skip' }, 'ghost', '', false, 'next');
+      if (mine) acts = btn('버린 카드 고르기', { ui: 'retrieve' }, 'primary', '', false, 'recycle') + btn('안 가져오기', { type: 'skip' }, 'ghost', '', false, 'next');
       break;
     case 'cover': {
       const tot = coverTotal();
@@ -266,8 +266,8 @@ function renderPrompt() {
   }
   for (const i of S.mySeats()) {
     const s = st.seats[i]; if (!s.alive || !p) continue;
-    if (e && s.hand.includes('C1') && ['battle', 'strike'].includes(p.type)) free += btn('지구의 박테리아 쓰기', { type: 'bacteria', seat: i }, 'green pulse', `화성인 체력 ${e.rem} → ${Math.floor(e.rem / 2)} (무료)`, false, 'microbe');
-    if (curateAboard(st) && !st.settings.pledge && s.hand.includes('C10') && !['cover', 'discard', 'pickExtra', 'retrieve'].includes(p.type)) free += btn('고기 칼로 부목사 떠나보내기', { type: 'chopper', seat: i }, 'ghost', '무료', false, 'cleaver');
+    if (e && s.hand.includes('C1') && ['battle', 'strike'].includes(p.type)) free += btn('박테리아 쓰기', { type: 'bacteria', seat: i }, 'green pulse', `화성인 체력 ${e.rem} → ${Math.floor(e.rem / 2)} (무료)`, false, 'microbe');
+    if (curateAboard(st) && !st.settings.pledge && s.hand.includes('C10') && !['cover', 'discard', 'pickExtra', 'retrieve'].includes(p.type)) free += btn('부목사 보내기', { type: 'chopper', seat: i }, 'ghost', '무료', false, 'cleaver');
     for (const b of tapOptions(st, i)) { const B = CHRONICLE.find(x => x.id === b); free += btn(`업적: ${B.name}`, { type: 'tap', beat: b, seat: i }, 'primary pulse', '+2점 · 카드는 그대로', false, 'quill'); }
   }
   T.innerHTML = t; Sb.innerHTML = sub; A.innerHTML = acts; F.innerHTML = free;
@@ -507,10 +507,12 @@ async function martianCharge(E, targets, amt) {
   const dx = tx - ce.x, dy = ty - ce.y, len = Math.hypot(dx, dy) || 1;
   const reach = Math.min(len * .55, 220), mx = dx / len * reach, my = dy / len * reach;
   E.style.zIndex = 5; E.style.position = 'relative';
+  sfx('laser', { vol: .9, jitter: .03 }); sfx('laser', { vol: .7, delay: 110, rate: .9 });
   await anim(E, [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${-mx * .08}px,${-my * .08}px) scale(1.12)` }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
   await anim(E, [{ transform: `translate(${-mx * .08}px,${-my * .08}px) scale(1.12)` }, { transform: `translate(${mx}px,${my}px) scale(1.06)` }], { duration: 190, easing: 'cubic-bezier(.55,0,.95,.45)', fill: 'forwards' });
   hitstop(55); shake(amt >= 12);
-  sfx('bigpunch', { vol: .8 });
+  sfx('bigpunch', { vol: .7 });
+  seats.slice(0, 3).forEach((el, k) => { const sn = targets[k] ? targets[k].i : k; sfx(['phit1', 'phit2', 'phit3'][sn % 3], { vol: .95, delay: 60 + k * 110, jitter: .05 }); });
   seats.forEach((el, k) => { const p = pts[k]; const d = { x: (p.x - ce.x) / (Math.hypot(p.x - ce.x, p.y - ce.y) || 1), y: (p.y - ce.y) / (Math.hypot(p.x - ce.x, p.y - ce.y) || 1) }; hitReact(el, d, .7); const r = rectOf(el); dmgNum(r.left + r.width / 2, r.top + r.height * .45, '-' + amt, 'small'); });
   await anim(E, [{ transform: `translate(${mx}px,${my}px) scale(1.06)` }, { transform: `translate(${mx * .85}px,${my * .85}px) scale(1.08)`, offset: .2 }, { transform: 'translate(0,0) scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
   E.getAnimations().forEach(a => a.cancel());
@@ -567,7 +569,9 @@ async function play(e) {
         hitReact(E, dir || { x: 0, y: -1 }, e.dmg >= 16 ? 1.3 : 1);
         shake(e.dmg >= 16 || thunder);
         const r = rectOf(E); dmgNum(r.left + r.width / 2, r.top + r.height * .4, '-' + e.dmg, direct ? 'direct' : '');
-        uiHP = Math.max(0, (uiHP ?? 0) - e.dmg); updateHP();
+        const left = Math.max(0, (uiHP ?? 0) - e.dmg);
+        if (left > 0) sfx('mhit', { vol: .95, delay: 70 });
+        uiHP = left; updateHP();
       });
       if (rankOf(e.card) === 12) { sfx('heal', { vol: .6 }); vignette('blue'); alive(st).forEach(s => { guardFlash(seatEl(s.i)); seatTag(s.i, '보호막', 'guard'); }); banner('보호막', 'blue', '이번 화성인 공격 −5'); await wait(500); }
       if (thunder) { alive(st).forEach(s => { guardFlash(seatEl(s.i)); seatTag(s.i, '공격 −10', 'guard'); }); banner('썬더 차일드!', 'gold', '20 피해 · 화성인 공격 −10'); await wait(500); }
@@ -579,7 +583,7 @@ async function play(e) {
     case 'noStrike': sfx('click'); await wait(300); break;
     case 'hp': uiHP = e.rem; updateHP(); break;
     case 'defeat': {
-      sfx('collapse', { vol: .85 }); shake(true);
+      sfx('mdie', { vol: 1, jitter: .02 }); sfx('collapse', { vol: .6, delay: 250 }); shake(true);
       const dying = deathAnim(E);
       if (e.direct) { await wait(300); sfx('bell', { vol: .7 }); sfx('reveal', { delay: 120, vol: .8 }); vignette('gold'); banner('딱 맞춤!', 'gold', `${card(e.card).name} 처치 · 방패 ${wreckValue(e.card)} 획득`); }
       else banner('처치!', '', card(e.card).name);
@@ -589,7 +593,7 @@ async function play(e) {
     case 'noCounter': await wait(200); break;
     case 'counter': banner(`화성인의 공격 ${e.amt}!`, '', '모두 각자 막아야 해요'); await martianCharge(E, alive(st), e.amt); await wait(350); break;
     case 'cover': sfx(e.wreck && e.wreck.length ? 'plate' : 'shield', { vol: .8 }); guardFlash(seatEl(e.seat)); seatTag(e.seat, `막음 ${e.need}`, 'guard'); await wait(380); break;
-    case 'fall': { const el = seatEl(e.seat); sfx('thud', { vol: .8 }); hitReact(el, { x: 0, y: 1 }, 1.4); vignette(); shake(true); banner(`${st.seats[e.seat].name} 쓰러짐`, '', '카드가 길가에 흩어졌다'); await wait(1200); break; }
+    case 'fall': { const el = seatEl(e.seat); sfx(['phit3', 'phit1', 'phit2'][e.seat % 3], { vol: 1, rate: .85, jitter: 0 }); sfx('thud', { vol: .8, delay: 200 }); hitReact(el, { x: 0, y: 1 }, 1.4); vignette(); shake(true); banner(`${st.seats[e.seat].name} 쓰러짐`, '', '카드가 길가에 흩어졌다'); await wait(1200); break; }
     case 'round': { const f = st.seats[e.front]; if (f) toast(`${e.round}라운드 — 공격 차례: ${f.name}`); await wait(200); break; }
     case 'fleeStart': sfx('run'); banner('도망쳐라!', 'blue', '모두 카드 1장씩 버립니다'); await wait(650); break;
     case 'discard': sfx('place'); if (e.card) await fly(e.card, (isMine(e.seat) && lastPos.hand[e.card]) || srcEl(e.seat), $('#pileWayside'), 280); break;

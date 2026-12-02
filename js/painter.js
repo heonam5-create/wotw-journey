@@ -432,7 +432,6 @@ export function titleSVG() {
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="xMidYMid slice">${fxDefs()}${CYL_DEF}`;
   s += sky(TW, TH, [[0, '#120604'], [.35, '#4a0e06'], [.62, '#b8381a'], [.8, '#f08a3a'], [1, '#f7c06a']], { glow: [900, 600, 520, '#ff9a4a'], stars: 90, hatchH: .7, hatchOp: .12 });
   // 떨어지는 원통
-  s += `<g class="meteor"><path d="M1560 30L1000 300" stroke="${PAL.flame}" stroke-width="40" opacity=".3" filter="url(#blur12)"/><path d="M1560 30L1010 296" stroke="#fff0c4" stroke-width="5" opacity=".85"/>${cylinder(1000, 300, .35, { rot: -26 })}</g>`;
   s += `<circle cx="300" cy="150" r="14" fill="${PAL.mars}"/><circle cx="300" cy="150" r="40" fill="${PAL.mars}" opacity=".2"/>`;
   // 런던 원경: 세인트폴 돔, 빅벤, 의사당
   const far = '#5a1a0c', mid = '#2e0a06';
@@ -445,7 +444,7 @@ export function titleSVG() {
   s += fire(260, 720, 160, 220, 95, { cls: 'flick f1' }) + fire(760, 720, 110, 160, 96, { cls: 'flick f2' }) + fire(1380, 720, 140, 200, 97, { cls: 'flick f3' });
   s += river(TW, 720, 60, '#a2391c', '#3a0e06');
   s += bridge(980, 1600, 740, 40, '#1a0604', 6);
-  s += t1.svg + beam(t1.muzzle[0], t1.muzzle[1], 760, 690, 'ray r1') + beam(t2.muzzle[0], t2.muzzle[1], 240, 700, 'ray r2');
+  s += t1.svg;
   s += ground(TW, 780, '#120402');
   s += crowd(40, 620, 830, .75, '#0a0302', 98, { arm: 'raise' }) + crowd(1260, 1600, 836, .7, '#0a0302', 99);
   s += `<rect width="${TW}" height="${TH}" fill="url(#tv)"/><defs><radialGradient id="tv" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs>`;
