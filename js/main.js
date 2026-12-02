@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { aiAction, aiFree } from './ai.js';
 import { Host, Client, makeCode } from './net.js';
 import * as UI from './ui.js';
-import { unlock, sfx, playBgm, setPref, getPrefs, isUnlocked } from './audio.js';
+import { unlock, sfx, playBgm, setPref, getPrefs, isUnlocked, TRACKS, setTrack, getTrack } from './audio.js';
 import { titleSVG } from './painter.js';
 import { ic } from './icons.js';
 
@@ -97,7 +97,7 @@ function enterGame() {
   renderEmotes();
 }
 function leave() {
-  $('#titleArt').innerHTML || ($('#titleArt').innerHTML = titleSVG());
+  setTitleArt();
   clearTimeout(aiTimer); aiTimer = null;
   if (host) host.close(); if (client) client.close();
   host = client = null; game = null; mode = null;
@@ -276,9 +276,11 @@ function showMenu() {
   UI.modal(`<h2>${ic('menu')} 메뉴</h2>
    <div class="settings-box"><label>효과음 <input type="range" min="0" max="1" step="0.05" value="${p.sfx}" id="volSfx" style="width:55%"></label>
    <label>배경음 <input type="range" min="0" max="1" step="0.05" value="${p.bgm}" id="volBgm" style="width:55%"></label>
+   <div><b style="font-size:14px">배경음악</b><div class="music-picker" id="musicPicker2"></div></div>
    <label>AI 속도<select id="spd"><option value="slow">느리게</option><option value="normal">보통</option><option value="fast">빠르게</option></select></label></div>
    ${mode === 'host' ? `<p class="hint">방 코드 <span class="code">${host?.code || ''}</span> — 연결이 끊긴 친구는 같은 링크로 다시 들어오면 자리로 돌아옵니다.</p>` : ''}
    <div class="row"><button class="btn ghost" id="mRules">${ic('scroll')} 게임 방법</button>${mode !== 'client' ? `<button class="btn" id="mRestart">${ic('recycle')} 새 게임</button>` : ''}<button class="btn danger" id="mLeave">${ic('door')} 처음 화면으로</button></div>`);
+  { const r = $('#musicPicker2'); r.innerHTML = musicPickerHTML(); bindMusic(r); }
   $('#volSfx').oninput = e => setPref('sfx', +e.target.value);
   $('#volBgm').oninput = e => setPref('bgm', +e.target.value);
   $('#spd').value = settings.speed; $('#spd').onchange = e => { settings.speed = e.target.value; store.set('settings', settings); };
@@ -295,11 +297,21 @@ function fitTitle() {
   if (ar < 1.2) { const h = 900, w = Math.max(420, h * ar); const cx = Math.min(1600 - w / 2, 1120); svg.setAttribute('viewBox', `${cx - w / 2} ${ar < .7 ? 60 : 0} ${w} ${h}`); }
   else svg.setAttribute('viewBox', '0 0 1600 900');
 }
+function setTitleArt() {
+  const port = innerWidth / innerHeight < 1;
+  const src = port ? 'assets/title/title_port.webp' : 'assets/title/title_land.webp';
+  const el = $('#titleArt');
+  if (el.dataset.src !== src) { el.dataset.src = src; el.innerHTML = `<div class="tart" style="background-image:url(${src})"></div><div class="tglow"></div><div class="tsmoke"></div>`; }
+}
+// 배경음악 고르기 (타이틀·메뉴)
+function musicPickerHTML() { return TRACKS.map(([k, n]) => `<button class="mbtn ${getTrack() === k ? 'on' : ''}" data-track="${k}">${n}</button>`).join(''); }
+function bindMusic(root) { root.querySelectorAll('[data-track]').forEach(b => b.onclick = e => { e.stopPropagation(); unlock(); setTrack(b.dataset.track); sfx('click'); root.innerHTML = musicPickerHTML(); bindMusic(root); }); }
+function renderMusicPicker() { const r = $('#musicPicker'); if (!r) return; r.innerHTML = musicPickerHTML(); bindMusic(r); }
 function boot() {
   $('#nameInput').value = myName;
   $('#nameInput').oninput = () => { if (mode === 'host' && lobbySeats[0]) { lobbySeats[0].name = nameVal(); pushLobby(); } };
-  $('#titleArt').innerHTML = titleSVG();
-  fitTitle(); addEventListener('resize', fitTitle);
+  setTitleArt(); addEventListener('resize', setTitleArt);
+  renderMusicPicker();
   UI.hydrateIcons();
   const firstTouch = () => { unlock(); if (!$('#game').classList.contains('active')) playBgm('menu'); $('#tapMusic').style.visibility = 'hidden'; };
   document.addEventListener('pointerdown', firstTouch, { once: true });

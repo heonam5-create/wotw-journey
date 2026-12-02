@@ -5,13 +5,14 @@ const SFX = ['flip', 'draw', 'deal', 'place', 'shuffle', 'reveal', 'turn', 'vict
   'run', 'error', 'confirm', 'pluck',
   'win2', 'lose2', 'achieve', 'crunchbig',
   'unscrew',
-  'cannon', 'bigboom', 'collapse', 'strikeC', 'clang', 'bigpunch', 'landing', 'thud', 'ray'];
+  'cannon', 'bigboom', 'collapse', 'clang', 'bigpunch', 'landing', 'thud', 'ray'];
 const BGM = { menu: 'assets/bgm/menu.mp3', road1: 'assets/bgm/road1.mp3', road2: 'assets/bgm/road2.mp3', battle: 'assets/bgm/battle.mp3' };
 
 let ctx = null, master = null, sfxGain = null;
 let aA = null, aB = null, amb = null, cur = null, wantTrack = null, curName = null, roadFlip = 0;
 const buffers = {};
-const prefs = JSON.parse(localStorage.getItem('wotw-audio') || '{"sfx":0.8,"bgm":0.45,"mute":false}');
+const prefs = Object.assign({ sfx: .8, bgm: .45, mute: false, track: 'auto' }, JSON.parse(localStorage.getItem('wotw-audio') || '{}'));
+export const TRACKS = [['auto', '장면에 맞게 자동'], ['menu', '어둠의 동굴'], ['road1', '피난길'], ['road2', '폐허의 밤'], ['battle', '결전'], ['off', '음악 끄기']];
 const save = () => localStorage.setItem('wotw-audio', JSON.stringify(prefs));
 let lastPlay = {};
 
@@ -61,8 +62,12 @@ export function sfx(name, { vol = 1, rate = 1, jitter = 0.06, delay = 0 } = {}) 
 }
 
 function mk() { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0; a.setAttribute('playsinline', ''); return a; }
+let lastScene = 'menu';
 export function playBgm(name) {
-  if (name === 'road') name = (roadFlip++ % 2) ? 'road2' : 'road1';
+  lastScene = name;
+  if (prefs.track === 'off') { stopBgm(); return; }
+  if (prefs.track && prefs.track !== 'auto') name = prefs.track;
+  else if (name === 'road') name = (roadFlip++ % 2) ? 'road2' : 'road1';
   wantTrack = name;
   if (curName === name || (name.startsWith('road') && curName && curName.startsWith('road'))) return;
   if (!aA) { aA = mk(); aB = mk(); }
@@ -93,3 +98,8 @@ export function ambience(on) { return;
 }
 export function setPref(k, v) { prefs[k] = v; save(); applyVol(); if (cur) cur.volume = prefs.mute ? 0 : prefs.bgm; }
 export const getPrefs = () => ({ ...prefs });
+
+function stopBgm() { if (cur) { const c = cur; fade(c, 0, 600, () => c.pause()); } cur = null; curName = null; }
+// 배경음악 고르기: 바로 적용
+export function setTrack(t) { prefs.track = t; save(); curName = null; if (t === 'off') { stopBgm(); return; } playBgm(t === 'auto' ? lastScene : t); }
+export const getTrack = () => prefs.track;

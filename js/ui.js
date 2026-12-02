@@ -23,7 +23,7 @@ export function cardHTML(id, o = {}) {
   if (!id || o.back) return `<div class="card back ${o.back === 'journey' ? 'journey' : ''} ${o.cls || ''}"></div>`;
   const c = card(id), s = c.suit, r = c.rank, face = r >= 11, ace = r === 1;
   let stats = '';
-  if (s === 'S') { const ms = martianStats(o.st || st || { seats: [{ alive: true }] }, id); stats = `<span class="h">체력 ${ms.hp}</span><span class="a">공격 ${ms.atk}</span>`; }
+  if (s === 'S') { const ms = martianStats(o.st || st || { seats: [{ alive: true }] }, id); stats = o.hpNow != null ? `<span class="h" id="hpChip">체력 ${o.hpNow}/${o.hpMax}</span><span class="a">공격 ${o.atkNow}</span>` : `<span class="h">체력 ${ms.hp}</span><span class="a">공격 ${ms.atk}</span>`; }
   else if (s === 'H') stats = r <= 10 || r === 1 ? `<span class="r">쉼터 ${r === 1 ? 1 : r}</span>` : '';
   else if (id === 'C1') stats = `<span class="d">체력 ½</span>`;
   else stats = `<span class="d">피해 ${r === 13 ? (s === 'D' ? '4~20' : '2~10') : strikeDamage(id)}</span>`;
@@ -82,7 +82,8 @@ export function fit() {
   const r = road.getBoundingClientRect();
   const hasE = !!(st.encounter || ghost);
   // 카드 높이(1.4w) + 라벨 20 + (조우: 체력바 0.32w + 칩 28)
-  const byH = hasE ? (r.height - 20 - 40) / 1.4 : (r.height - 24) / 1.4;
+  const lab = innerWidth < 760 ? 0 : 22;
+  const byH = (r.height - lab - 10) / 1.4;
   const twoSlots = hasE && st.location;
   const byW = twoSlots ? (r.width - 70) / 2.3 : (r.width - 40) / 1.3;
   const cw = Math.max(54, Math.min(byH, byW, 220));
@@ -147,7 +148,7 @@ function hpBar(rem, hp) {
 function updateHP() {
   const e = st.encounter || ghost; if (!e) return;
   const c = document.getElementById('hpChip'); if (!c) return;
-  c.innerHTML = `체력 <b>${Math.max(0, uiHP)}</b> / ${e.hp}`;
+  c.textContent = `체력 ${Math.max(0, uiHP)}/${e.hp}`;
   c.animate([{ transform: 'scale(1.25)', color: '#ffd0c0' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
 }
 function renderRoad() {
@@ -161,8 +162,8 @@ function renderRoad() {
   if (!e) { body.innerHTML = '<div class="slot-empty">길은 고요합니다…<br>지금은.</div>'; return; }
   const shown = ghost ? e.rem : (uiHP ?? e.rem), amt = Math.max(0, e.atk - e.shelter);
   const targetable = !ghost && myTurn() && st.pending.type === 'strike' && sel.cards[0] && canStrikeWith(sel.cards[0]);
-  body.innerHTML = `<div class="enemy-wrap">${cardHTML(e.card, { cls: 'big ' + (ghost ? '' : 'menace') + (targetable ? ' targetable' : '') })}${targetable ? '<div class="target-hint">눌러서 공격!</div>' : ''}
-    <div class="enemy-stats"><span class="chip hp" id="hpChip">체력 <b>${shown}</b> / ${e.hp}</span><span class="chip atk">${ic('fire')} 공격 ${amt}${e.shelter ? ` (−${e.shelter})` : ''}</span>${e.noCounter ? `<span class="chip good">${ic('eye')} 숨는 중</span>` : `<span class="chip">${e.round}라운드</span>`}</div></div>`;
+  const atkTxt = e.shelter ? `${amt} (−${e.shelter})` : `${amt}`;
+  body.innerHTML = `<div class="enemy-wrap">${cardHTML(e.card, { cls: 'big ' + (ghost ? '' : 'menace') + (targetable ? ' targetable' : '') + (e.noCounter ? ' hiding' : ''), hpNow: shown, hpMax: e.hp, atkNow: atkTxt })}${targetable ? '<div class="target-hint">눌러서 공격!</div>' : ''}</div>`;
 }
 function renderLog() {
   $('#logList').innerHTML = st.log.slice(-60).map(l => `<div>${esc(l)}</div>`).join('');
@@ -204,7 +205,7 @@ function renderPrompt() {
     case 'battle': {
       const front = st.seats[e.front], amt = Math.max(0, e.atk - e.shelter);
       t = mine ? `${W}님(대장), 어떻게 할까요?` : `${W}님(대장)이 결정하는 중…`;
-      sub = e.noCounter ? '숨기 성공! 이번엔 화성인이 공격하지 못해요 — 공격할 기회!' : `화성인이 살아남으면 모두 각자 ${amt}씩 막아야 해요`;
+      sub = e.noCounter ? '숨기 성공! 이번엔 화성인이 공격하지 못해요 — 공격할 기회!' : `${e.round}라운드 · 화성인이 살아남으면 모두 각자 ${amt}씩 막아야 해요`;
       if (mine) {
         const ch = Math.round(hideChance(st) * 100);
         const hideWhy = rankOf(e.card) === 1 ? '전투 기계에게선 못 숨어요' : curateAboard(st) ? '부목사 때문에 들켜요' : !e.hideAvailable ? '싸움 시작 전에만 가능' : st.seats[st.lead].hand.length >= limit(st) ? '손이 가득 찼어요' : `${e.threshold}보다 작은 카드면 성공 · 약 ${ch}%`;
@@ -530,7 +531,7 @@ async function deathAnim(el) {
 async function play(e) {
   const E = enemyEl();
   switch (e.type) {
-    case 'start': sfx('shuffle'); playBgm('road'); banner('여정의 시작', '', '목적지: 프림로즈 힐'); await wait(900); sfx('deal'); await wait(300); break;
+    case 'start': sfx('shuffle'); banner('여정의 시작', '', '목적지: 프림로즈 힐'); await wait(1200); playBgm('road'); break;
     case 'flip': {
       sfx('flip');
       const el = e.kind === 'martian' ? enemyEl() : document.querySelector('#slotLocation .card');

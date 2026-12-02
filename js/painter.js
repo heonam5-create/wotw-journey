@@ -99,19 +99,19 @@ function beam(x1, y1, x2, y2, cls = '') {
 function tripod(x, gy, s, color = PAL.ink, o = {}) {
   // 알빔 코헤아(1906) 풍: 고깔 두건 + 둥근 두 눈 + 가늘고 긴 마디 다리 + 늘어진 촉수
   const hx = x, hy = gy - 360 * s;
-  const sw = f(3.2 * s), r = rng(Math.round(x * 7 + gy));
+  const lw = o.lw || 1, sw = f(3.2 * s * lw), r = rng(Math.round(x * 7 + gy));
   let g = `<g${o.cls ? ` class="${o.cls}"` : ''} stroke-linecap="round" stroke-linejoin="round">`;
   const leg = (kx, ky, fx) => {
     const kneeX = hx + kx * s, kneeY = hy + ky * s, footX = x + fx * s;
     return `<path d="M${f(hx)} ${f(hy + 16 * s)}L${f(kneeX)} ${f(kneeY)}L${f(footX)} ${gy}" stroke="${color}" stroke-width="${sw}" fill="none"/>`
       + `<path d="M${f(hx + 2 * s)} ${f(hy + 16 * s)}L${f(kneeX + 3 * s)} ${f(kneeY)}" stroke="${color}" stroke-width="${f(1.2 * s)}" fill="none" opacity=".7"/>`
-      + `<circle cx="${f(kneeX)}" cy="${f(kneeY)}" r="${f(6 * s)}" fill="${color}"/><circle cx="${f(footX)}" cy="${gy}" r="${f(5 * s)}" fill="${color}"/>`;
+      + `<circle cx="${f(kneeX)}" cy="${f(kneeY)}" r="${f(6 * s * lw)}" fill="${color}"/><circle cx="${f(footX)}" cy="${gy}" r="${f(5 * s)}" fill="${color}"/>`;
   };
   g += leg(-110, 160, -175) + leg(95, 150, 160) + leg(-12, 210, 20);
   // 촉수: 가는 철사처럼 여러 가닥 늘어짐
   for (let k = 0; k < 14; k++) {
     const sx = hx + (-34 + k * 5) * s, len = (90 + r() * 140) * s, sway = (r() - .5) * 60 * s;
-    g += `<path d="M${f(sx)} ${f(hy + 20 * s)}C${f(sx + sway * .3)} ${f(hy + 20 * s + len * .35)} ${f(sx - sway)} ${f(hy + 20 * s + len * .7)} ${f(sx + sway * .6)} ${f(hy + 20 * s + len)}" stroke="${color}" stroke-width="${f((.8 + r() * 1.2) * s)}" fill="none" opacity="${f(.65 + r() * .35)}"/>`;
+    g += `<path d="M${f(sx)} ${f(hy + 20 * s)}C${f(sx + sway * .3)} ${f(hy + 20 * s + len * .35)} ${f(sx - sway)} ${f(hy + 20 * s + len * .7)} ${f(sx + sway * .6)} ${f(hy + 20 * s + len)}" stroke="${color}" stroke-width="${f((.8 + r() * 1.2) * s * lw)}" fill="none" opacity="${f(.65 + r() * .35)}"/>`;
   }
   // 몸통 + 고깔 두건(넓은 챙)
   g += `<ellipse cx="${hx}" cy="${f(hy + 8 * s)}" rx="${f(36 * s)}" ry="${f(20 * s)}" fill="${color}"/>`;
@@ -428,7 +428,7 @@ export function backSVG(kind) {
 export function titleSVG() {
   UID = 0;
   const TW = 1600, TH = 900, gy = 760;
-  const t1 = tripod(1180, gy - 40, 1.35, '#1a0604', { cls: 'tp t1' }), t2 = tripod(420, gy - 70, .85, '#2a0a06', { cls: 'tp t2' }), t3 = tripod(1460, gy - 90, .6, '#3a1208', { cls: 'tp t3' });
+  const t1 = tripod(1180, gy - 40, 1.35, '#1a0604', { cls: 'tp t1', lw: 2.6 }), t2 = tripod(420, gy - 70, .85, '#2a0a06', { cls: 'tp t2', lw: 3 }), t3 = tripod(1460, gy - 90, .6, '#3a1208', { cls: 'tp t3', lw: 3.4 });
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="xMidYMid slice">${fxDefs()}${CYL_DEF}`;
   s += sky(TW, TH, [[0, '#120604'], [.35, '#4a0e06'], [.62, '#b8381a'], [.8, '#f08a3a'], [1, '#f7c06a']], { glow: [900, 600, 520, '#ff9a4a'], stars: 90, hatchH: .7, hatchOp: .12 });
   // 떨어지는 원통
